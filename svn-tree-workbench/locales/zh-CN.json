@@ -1,0 +1,474 @@
+{
+  "explorer": {
+    "reveal": "在文件资源管理器中定位",
+    "openWorkingCopy": "在文件资源管理器中打开",
+    "openedParent": "本地条目不存在，已打开父目录：{{path}}",
+    "failed": "无法打开文件资源管理器。请检查本地路径后重试。"
+  },
+  "app": {
+    "opening": "正在打开 {{productName}}",
+    "openFailed": "{{productName}} 无法打开",
+    "sessionUnavailable": "工作台会话不可用。"
+  },
+  "common": {
+    "loading": "正在加载",
+    "clearFilter": "清除筛选",
+    "cancel": "取消",
+    "keepEditing": "继续编辑",
+    "readOnly": "只读",
+    "inProgress": "{{label}}正在进行",
+    "dismissNotification": "关闭通知"
+  },
+  "shell": {
+    "menu": {
+      "file": "文件", "workingCopy": "工作副本", "repository": "仓库", "help": "帮助",
+      "checkoutWorkingCopy": "检出工作副本…", "refreshStatus": "刷新状态", "updateWorkingCopy": "更新工作副本", "updateWithOptions": "带选项更新…", "cleanupWorkingCopy": "清理工作副本…", "deletePaths": "删除路径…", "movePath": "移动路径…", "renamePath": "重命名路径…", "switchLocation": "切换 SVN 位置…", "revertLocalChanges": "还原本地变更…", "resolveConflicts": "解决冲突…", "openConflictEditor": "打开冲突编辑器", "showOperationProgress": "显示操作进度", "cancelRepositoryCheck": "取消仓库检查", "checkRepository": "检查仓库", "showIncomingChanges": "显示待更新变更", "browseRepository": "浏览仓库", "branchOrTag": "分支或标签…", "mergeRevisions": "合并修订…", "blame": "追溯…", "properties": "属性…", "patch": "补丁…", "lockFiles": "锁定文件…", "unlockFiles": "解锁文件…", "relocateRepositoryRoot": "重新定位仓库根…", "showRevisionLog": "显示修订日志", "replaceCredentials": "替换凭据（{{username}}）…", "setSessionCredentials": "设置会话凭据…", "clearSessionCredentials": "清除会话凭据…", "about": "关于 {{productName}}", "languageChinese": "语言：简体中文", "languageEnglish": "语言：English"
+    },
+    "toolbar": { "checkout": "检出", "refresh": "刷新", "update": "更新", "cleanup": "清理", "applicationMenu": "应用菜单", "readOnlySession": "只读会话" },
+    "checkoutLauncher": { "title": "检出 SVN 工作副本", "description": "打开现有工作副本，或在 {{basePath}} 中选择仓库和绝对目标路径。", "opening": "正在打开…", "openExisting": "打开现有工作副本", "start": "开始检出" },
+    "sessionCredentialCleared": "已清除本次会话的凭据。",
+    "sessionTokenMissing": "此工作台 URL 没有活动会话 Token。请从启动该会话的宿主重新打开。",
+    "openFailed": "无法打开工作台。"
+  },
+  "about": {
+    "title": "{{productName}}",
+    "sealAlt": "{{productName}} 海豹标志",
+    "appVersion": "版本 {{version}}",
+    "close": "关闭",
+    "refresh": "重新检测",
+    "detectedClients": "已发现：{{clients}}",
+    "copy": "复制",
+    "copied": "已复制",
+    "copyFailed": "复制失败",
+    "status": {
+      "readyTitle": "SVN 命令行可用",
+      "readyBody": "SVN 命令行 {{version}}",
+      "missingTitle": "未找到 svn.exe",
+      "missingBody": "SealSVN 需要标准 SVN 命令行才能打开和操作工作副本。",
+      "unusableTitle": "svn.exe 无法运行",
+      "unusableBody": "已找到命令行文件，但版本检查失败；请修复或重新安装。"
+    },
+    "install": {
+      "repairTitle": "补装现有 TortoiseSVN 的命令行工具",
+      "standardTitle": "安装标准 SVN 命令行",
+      "tortoiseTitle": "重新运行 TortoiseSVN 安装器",
+      "tortoiseDetail": "在安装器中勾选 command line client tools。",
+      "tortoiseDownloadDetail": "打开官方下载页，重新安装并勾选 command line client tools。",
+      "scoopTitle": "使用 Scoop 安装 SlikSVN",
+      "chocolateyTitle": "使用 Chocolatey 安装 SlikSVN",
+      "standaloneDetail": "安装独立的标准 Subversion 命令行。",
+      "downloadTitle": "打开 SlikSVN 下载页",
+      "downloadDetail": "下载独立的 Windows SVN 命令行发行包。"
+    }
+  },
+  "sidebar": {
+    "workspace": "工作区", "views": "工作台视图", "checkoutLauncher": "检出启动器", "localChanges": "本地变更", "incomingChanges": "待更新变更", "conflictEditor": "冲突编辑器", "revisionLog": "修订日志", "repositorySection": "仓库", "repositoryBrowser": "仓库浏览器", "repositoryTools": "仓库工具", "checkout": "检出", "stale": "已过期", "changeSummary": "变更摘要", "showAllStates": "显示所有变更状态", "hideAllStates": "隐藏所有变更状态", "all": "全部", "none": "无", "filterByChangeType": "按变更类型筛选工作副本", "filterByObjectType": "按对象类型筛选工作副本", "changeCount": "{{label}}，{{count}} 项变更", "localChangesAria": "本地变更，{{count}} 项", "incomingAria": { "checking": "待更新变更，正在检查仓库", "checkingCached": "待更新变更，正在检查仓库，缓存结果：{{count}} 项变更", "notChecked": "待更新变更，尚未检查", "stale": "待更新变更，缓存结果已过期：{{count}} 项变更", "ready": "待更新变更，{{count}} 项变更" }, "conflictAria": { "scanning": "冲突编辑器，正在扫描，已知 {{count}} 项冲突", "incomplete": "冲突编辑器，扫描未完成，已知 {{count}} 项冲突", "ready": "冲突编辑器，{{count}}" }, "state": { "modified": "已修改", "added": "已添加", "deleted": "已删除或缺失", "unversioned": "未版本控制", "conflicted": "冲突", "locked": "已锁定", "blocked": "受阻", "files": "文件", "directories": "目录" }
+  },
+  "credential": { "title": "需要 SVN 凭据", "relocateDescription": "仅使用短期凭据租约验证此重新定位目标。", "sessionDescription": "为此工作台会话使用短期凭据租约。", "scope": "仓库凭据范围",
+        "relocateTitle": "此次重新定位所需的 SVN 凭据",
+        "scopeAccount": "账号",
+        "scopeAccountPending": "你在下方输入的用户名",
+        "scopeRepository": "仓库",
+        "scopeRepositoryUnknown": "仍在识别当前工作副本",
+        "scopeStorage": "有效期",
+        "storageSession": "仅本次会话，不保存密码",
+        "storageRelocate": "仅此次重定位，不保存密码",
+        "scopeDestination": "目标仓库",
+        "useForRelocate": "用于此次重新定位",
+        "retry": { "partialOne": "凭据已保存，但有一个待处理操作无法重试：{{detail}}", "partialMany": "凭据已保存，但有 {{count}} 个待处理操作无法重试。首个错误：{{detail}}" }, "username": "用户名", "password": "密码", "privacy": "密码只保存在服务端内存中，通过 stdin 传给 SVN，且不会写入 SVN 认证缓存。", "relocateRestriction": " 此租约仅限于精确的重新定位目标。", "authFailed": "SVN 认证失败。", "saving": "正在验证…", "useForSession": "用于此会话" },
+  "discard": { "leaveConflictTitle": "离开冲突编辑器？", "leaveConflictDescription": "未保存的冲突结果将被丢弃。此操作无法撤销。", "leaveRepositoryToolsTitle": "离开仓库工具？", "leaveRepositoryToolsDescription": "未完成的仓库工具输入将被丢弃。此操作无法撤销。", "switchWorkingCopiesTitle": "切换工作副本？", "switchConflictDescription": "如果工作副本切换完成，未保存的冲突结果将被丢弃。", "switchRepositoryToolsDescription": "如果工作副本切换完成，未完成的仓库工具输入将被丢弃。", "discardAndLeave": "丢弃并离开", "discardAndSwitch": "丢弃并切换" },
+  "confirmation": { "workingCopyRoot": "工作副本根目录", "scopeRoot": "当前范围（{{path}}）", "reviewedScope": "下方已审核的操作将严格在所示范围内执行。", "exactPaths": "路径", "acknowledgeDestructive": "我了解此操作可能覆盖或永久丢弃未提交内容。", "running": "正在执行", "run": "执行已审核操作",
+    "resolution": {"working": "保留当前内容", "mergeDirectories": "合并目录", "mineFull": "使用我的完整版本", "theirsFull": "使用对方完整版本", "mineConflict": "冲突处使用我的修改", "theirsConflict": "冲突处使用对方修改"} },
+  "operationForm": { "preparingPreview": "正在准备预览…",
+    "meta": {
+      "checkout": { "title": "检出工作副本", "description": "在允许的检出根目录中，使用明确路径创建新工作副本。" },
+      "update": { "title": "更新工作副本", "description": "将所选路径或活动范围更新到已审核的仓库版本。" },
+      "lock": { "title": "锁定文件", "description": "锁定仓库中的版本控制文件，不抢占现有锁。" },
+      "unlock": { "title": "解锁文件", "description": "释放此工作副本拥有的锁。" },
+      "cleanup": { "title": "清理工作副本", "description": "恢复工作副本簿记信息，不删除未版本控制或已忽略文件。" },
+      "resolve": { "title": "解决冲突", "description": "选择如何解决所选冲突路径。" },
+      "revert": { "title": "还原本地变更", "description": "还原所选精确路径的原始内容。" },
+      "ignore": { "title": "忽略未版本控制路径", "description": "将条目追加到版本控制父目录的 svn:ignore。" },
+      "delete": { "title": "从 SVN 删除", "description": "精确复核后，安排删除一个或多个版本控制路径。" },
+      "move": { "title": "移动版本控制路径", "description": "将一个版本控制路径移动到新工作副本目标，同时保留 SVN 历史。" },
+      "rename": { "title": "重命名版本控制路径", "description": "在当前父目录中重命名一个版本控制路径。" },
+      "switch": { "title": "切换 SVN 位置", "description": "将工作副本路径指向另一个仓库 URL 和已审核版本。" },
+      "relocate": { "title": "重新定位仓库根", "description": "同一仓库迁移到新服务器位置后，修复仓库根 URL。" },
+      "branch": { "title": "创建分支", "description": "从固定版本创建仓库端分支副本。" },
+      "tag": { "title": "创建标签", "description": "从固定版本创建仓库端标签副本。" },
+      "merge": { "title": "合并版本", "description": "将已审核的仓库版本范围合并到干净的工作副本目录。" },
+      "propertySet": { "title": "设置属性", "description": "在所选版本控制路径上设置一个精确的 SVN 属性值。" },
+      "propertyDelete": { "title": "删除属性", "description": "从所选版本控制路径删除一个精确的 SVN 属性。" },
+      "patchApply": { "title": "应用补丁", "description": "将已审核的 UTF-8 补丁应用到活动工作副本范围。" }
+    },
+    "repositoryUrl": "仓库 URL", "absoluteDestinationPath": "绝对目标路径", "checkoutPathPlaceholder": "检出根目录内的绝对路径", "checkoutBase": "允许的根目录：{{basePath}}", "revision": "版本", "depth": "深度", "depthWorking": "遵循工作副本深度", "depthInfinity": "完整递归", "depthImmediates": "直接子项", "depthFiles": "仅文件", "depthEmpty": "空", "checkoutConfiguredExternals": "检出配置的外部定义", "updateSelectedPaths": "将更新 {{count}} 个所选路径。", "updateActiveScope": "将更新活动工作副本范围。", "exactSelectedPaths": "精确选择的路径", "updateConfiguredExternals": "更新配置的外部定义", "updateWarning": "更新使用冲突选择“postpone”。取消或失败可能留下部分更新的工作副本。", "versionedPathsToDelete": "要删除的版本控制路径，每行一个", "relativePathPlaceholder": "relative/path/to/file.ext", "deleteWarning": "SVN 会拒绝包含本地修改或未版本控制子项的路径。此操作绝不强制删除。", "sourcePath": "来源路径", "destinationPath": "目标路径", "cleanVersionedPaths": "即使不出现在“本地变更”中，也可以输入干净的版本控制路径。", "newName": "新名称", "newNamePlaceholder": "renamed-file.ext", "newNameHelp": "仅输入末级名称。路径会保留在当前父目录中。", "currentRepositoryUrl": "当前仓库 URL", "unavailable": "不可用", "workingCopyPathOptional": "工作副本路径（可选）", "switchPathPlaceholder": "留空以切换活动范围", "switchPathHelp": "可以手动输入干净的版本控制路径。", "targetRepositoryUrl": "目标仓库 URL", "switchConfiguredExternals": "切换配置的外部定义", "switchWarning": "切换会改变为该工作副本路径提供内容的仓库位置。请仔细复核旧 URL 和目标 URL。", "currentRepositoryRoot": "当前仓库根", "newRepositoryRoot": "新仓库根", "relocateWarning": "重新定位不会切换分支。仅当同一仓库已迁移且必须修复其根 URL 时使用。", "cleanupWarning": "只会执行普通的 svn cleanup。不会删除未版本控制、已忽略或原始文件。", "pathsRelativeToScope": "相对于活动范围的路径，每行一个", "lockPathsHelp": "即使不出现在“本地变更”中，也可以在这里输入干净的版本控制文件。", "lockMessageOptional": "锁说明（可选）", "lockMessagePlaceholder": "说明该文件为何需要独占锁", "resolutionSource": "解决来源", "resolutionWorking": "保留当前工作内容并标记为已解决", "resolutionMergeDirectories": "合并传入目录与本地目录", "resolutionMineFull": "替换为我的完整本地版本", "resolutionTheirsFull": "替换为完整传入版本", "resolutionOverwriteWarning": "这会覆盖冲突的一方。", "ignoreRule": "忽略规则", "ignoreExact": "精确的文件或目录名称", "ignoreExtension": "每个父目录中具有相同扩展名的所有文件", "ignoreExtensionWarning": "扩展名规则可能影响当前选择之外的文件。", "checking": "正在检查", "reviewExactOperation": "下一步"
+  },
+  "fileType": { "sourceCode": "源代码", "jsonData": "JSON 数据", "configuration": "配置", "markdownDocument": "Markdown 文档", "textDocument": "文本文档", "image": "图像", "audio": "音频", "video": "视频", "archive": "压缩包", "database": "数据库", "pdfDocument": "PDF 文档", "unrealAsset": "Unreal 资源", "unrealMap": "Unreal 地图", "binary": "二进制文件", "folder": "文件夹", "file": "文件" },
+  "changes": {
+    "statusLoading": "正在读取工作副本状态…",
+    "statusLoadingSlow": "大型工作副本首次读取可能需要几分钟，其他视图可以先使用。",
+    "statusFailed": "无法读取工作副本状态。",
+    "statusRetry": "重试",
+    "draftConflict": "共享草稿已更新，当前输入已保留。",
+    "sharedMessage": "共享提交说明",
+    "useSharedMessage": "使用共享说明",
+    "saveMyMessage": "保存当前说明",
+    "retrySaveMessage": "重试保存",
+    "messageRecoveryFailed": "恢复副本保存失败，关闭前请先复制说明。",
+    "messageRecoveryLoadFailed": "无法读取已保存的说明副本。",
+    "retryLoadMessageCopies": "重试读取",
+    "copyMessage": "复制说明",
+    "copyMessageFailed": "复制失败，请在说明框中全选并手动复制。",
+    "recoveredMessages": "未同步说明副本（{{count}}）",
+    "restoreMessage": "检查这份说明",
+    "discardSavedMessage": "丢弃这份副本",
+    "messageRecoveredReview": "已恢复输入，请与共享说明比较后再保存。",
+ "title": "工作副本变更", "count": "{{count}} 项变更", "filteredCount": "显示 {{visible}} / {{total}} 项变更", "filter": "筛选文件或状态", "expandAll": "展开全部", "collapseAll": "收起全部", "refreshStatus": "刷新状态", "flatView": "平铺视图", "flatViewTitle": "切换当前区域的树状或平铺显示", "hideDiff": "隐藏差异", "showDiff": "显示差异", "addToSvnCount": "加入 SVN（{{count}}）", "svnActions": "SVN 操作", "deleteSelected": "删除所选路径…", "moveSelected": "移动所选路径…", "renameSelected": "重命名所选路径…", "switchSelected": "切换 SVN 位置…", "switchSingleTargetHint": "SVN Switch 一次只能切换一个版本化条目；请只选中一个版本化文件或目录。", "lockSelected": "锁定文件…", "unlockSelected": "解锁文件…", "resolveSelected": "解决所选冲突…", "revertSelected": "还原所选变更…", "ignoreSelected": "忽略所选未版本控制项…", "revertSelectionHint": "请先选择要还原的变更。", "cleanup": "清理工作副本…", "unversionedExpansionLimited": "未展开以下未版本控制目录：{{paths}}。目录过大或无法读取；请先减少目录内容，或将其忽略。", "noMatchingChanges": "没有符合当前筛选条件的变更。", "clean": "工作副本干净。", "selectionEmpty": "暂无待提交变更", "resizeCommit": "调整提交说明区域大小", "commitMessage": "提交说明", "commitPlaceholder": "描述此变更…", "diffEmpty": "选择文件以查看差异。", "availability": { "commitVersioned": "以下路径需先加入 SVN 才能提交：{{paths}}", "commitConflicted": "先解决冲突再提交：{{paths}}", "revertVersioned": "只有已版本控制的变更路径才能还原：{{paths}}", "revertVersionedPartial": "以下路径未纳入版本控制，不会被还原：{{paths}}", "addUnversioned": "只有未版本控制的路径才能加入 SVN：{{paths}}" }, "restTitle": "其余本地变更", "hiddenConflictArtifacts": "已隐藏 {{count}} 个冲突产物文件", "hiddenConflictArtifactsDetail": "SVN 为以下冲突文件生成的副本（如 .mine、.rN、.prej）不在此列出：\n{{files}}\n冲突解决后 SVN 会删除它们；仍留在磁盘上的会重新出现在列表中。", "stagedTitle": "待提交", "stageSelectionCount": "加入本次提交（{{count}}）", "unstageSelectionCount": "移出本次提交（{{count}}）", "restEmptyAllStaged": "其余变更已全部加入本次提交。", "resizeStaging": "调整其余变更与待提交区域的比例", "selectDirectoryChanges": "加入目录全部变更", "includedBadge": "已纳入 {{included}} 项", "includedBadgeHidden": "已纳入 {{included}} 项，其中 {{hidden}} 项被筛选隐藏", "requiredDependencies": "将同时创建的父目录", "reviewCommitCount": "检查提交内容（{{count}}）", "reviewPending": "正在检查待提交文件…", "reviewNeedsMessage": "先填写提交说明。", "reviewNeedsItems": "先把要提交的变更移到“待提交”。", "confirmationDismissed": "内容已修改，请重新检查。", "addChainCommitScope": "共提交 {{count}} 项", "addAndCommitExecuteCount": "添加并提交 {{count}} 项", "commitIncludedCount": "提交这 {{count}} 项", "planRisksLabel": "风险要点", "riskNoVerifiedRecovery": "提交前的本地状态没有本地恢复副本", "reviewAddCommitCount": "添加并提交 {{count}} 项", "addThenCommitNotice": "会先加入 SVN 再提交：若提交失败，文件已加入版本控制但尚未提交，可继续提交。", "addEffectsNote": "忽略规则与自动属性由 SVN 配置决定；被忽略的路径不会出现在清单中。", "addedPathsIncluded": "已加入 SVN：{{count}} 项", "includedDropped": "已移除 {{count}} 个不再变更的纳入项。",
+    "expansionSummary": "{{count}} 个目录未展开，其中内容尚未纳入检查",
+    "unfollowDirectory": "不关注此目录",
+    "unfollowedCount": "不关注 {{count}} 个目录",
+    "followDirectory": "恢复关注 {{path}}",
+    "expansionReadFailed": "未能读取目录，请检查访问权限后重试。" },
+  "incoming": { "title": "待更新变更", "filter": "筛选待更新路径", "updateSelected": "更新所选内容", "updateSelectedCount": "更新所选内容（{{count}}）", "groupSelectedCount": "已选 {{count}}", "updateScope": "更新范围…", "checkExternals": "检查外部定义", "cancelCheck": "取消仓库检查", "checkRepository": "检查仓库", "uncheckedTitle": "尚未检查仓库状态。", "uncheckedDescription": "刷新会检查本地和仓库状态；检查仓库只重新运行仓库检查。", "upToDate": "当前检查范围内没有待更新内容。", "noMatchingChanges": "没有符合此筛选条件的待更新变更。", "grid": "待更新变更", "external": "外部定义", "workingCopy": "工作副本", "workingCopyGroup": "工作副本 · {{path}}", "expand": "展开 {{path}}", "collapse": "收起 {{path}}", "selectGroup": "选择 {{path}} 中的待更新变更", "externalGroup": "外部定义 · {{path}}", "rowExternal": "外部定义 {{group}}：{{path}}", "rowWorkingCopy": "工作副本：{{path}}", "selectRow": "选择 {{path}}", "localCollision": "本地变更与待更新变更重叠", "local": "本地", "statusLocalOnly": "仅本地", "statusProperties": "属性 {{status}}",
+    "checkingCached": "正在检查；下方为上次结果",
+    "checking": "正在检查仓库",
+    "failedCached": "未能确认最新状态，正在显示上次结果",
+    "failed": "仓库检查失败，尚无可用结果",
+    "cancelled": "检查已取消，尚未确认最新状态",
+    "partial": "已检查部分位置；还有 {{count}} 个位置未完成",
+    "stale": "上次结果已过期，请重新检查当前范围",
+    "coverageExternals": "检查范围：工作副本及外部定义",
+    "coverageScope": "检查范围：当前工作副本（不含外部定义）", "coverageNeedsRecheck": "检查范围已更改，请重新检查仓库。", "status": { "added": "新增", "deleted": "删除", "modified": "修改", "replaced": "替换", "conflicted": "冲突", "obstructed": "受阻", "missing": "缺失", "external": "外部定义" } },
+  "commitConfirmation": { "titleAddCommit": "确认加入并提交", "titleCommit": "确认 SVN 提交", "titleAdd": "确认加入 SVN", "descriptionCommit": "提交这组精确文件前会再次检查状态。", "descriptionAdd": "这些未版本控制路径将加入 SVN，但不会自动提交。", "message": "提交说明", "reviewedScope": "下方已审核的路径和说明将严格按所示内容执行。", "exactPaths": "路径", "committing": "正在提交", "adding": "正在加入", "addingThenCommitting": "正在添加并准备提交…", "commitExactPaths": "提交", "addExactPaths": "加入 SVN", "requiredAncestors": "同时新增的父目录", "subtreeWarning": "本次提交会删除或复制完整的目录子树，其所有后代路径都会受到影响。", "targetsChanged": "提交范围已变化", "retryReview": "重新检查" },
+  "tree": { "expand": "展开 {{name}}", "collapse": "收起 {{name}}", "select": "选择 {{name}}", "lockedBy": "由 {{owner}}{{comment}} 锁定", "lockedByStale": "上次检查由 {{owner}}{{comment}} 锁定；请刷新核实。", "lockOwnerStale": "{{owner}} · 待核实", "lockComment": "：{{comment}}", "unknownOwner": "未知用户", "treeConflict": "树冲突", "propertyStatus": "属性状态：{{status}}", "contentStatus": "内容状态：{{status}}", "notExpanded": "未列出", "notExpandedTitle": "目录内超过 10 万项，没有逐项列出。可以右键选择“不关注此目录”，或在资源管理器中处理。" },
+  "diff": { "unknownSize": "大小未知", "empty": "选择一个项目以查看其差异。", "viewer": "差异查看器", "title": "差异", "fullCopied": "已复制完整差异", "copyFailed": "复制完整差异失败", "copyFailedReason": "剪贴板不可用或被拒绝。请选中差异文本后用 Ctrl+C 复制。", "copy": "复制完整差异", "close": "关闭差异", "find": "在差异中查找", "clearSearch": "清除差异搜索", "matchCount": "{{current}} / {{total}}", "lineCount": "{{count}} 行", "previousMatch": "上一个差异匹配", "nextMatch": "下一个差异匹配", "loading": "正在加载差异", "binaryFile": "二进制文件", "binaryExplanation": "SVN 无法为此文件渲染行级差异。", "noText": "此路径没有可用的文本差异。", "forPath": "{{path}} 的差异", "oldLine": "旧行号", "newLine": "新行号", "changeMarker": "变更标记", "content": "内容" },
+  "log": { "unknownDate": "日期未知", "loadError": "无法加载 SVN 日志。", "revisionError": "无法加载修订版本。", "diffError": "无法加载修订版本差异。", "olderError": "无法加载较早的修订版本。", "title": "修订日志", "search": "搜索修订日志", "searchPlaceholder": "搜索修订版本、说明、作者或路径", "clearSearch": "清除搜索", "refresh": "刷新日志", "revisionMessage": "修订版本和说明", "author": "作者", "date": "日期", "paths": "路径", "revisions": "SVN 修订版本", "loading": "正在加载修订版本", "loadFailed": "无法加载修订日志：{{error}}", "tryAgain": "重试", "empty": "此仓库没有可用修订版本。", "noMatch": "没有匹配此搜索的修订版本。", "currentRevision": "当前工作副本修订版本", "noMessage": "（无说明）", "olderFailed": "无法加载较早修订版本：{{error}}", "loadingMore": "正在加载…", "loadOlder": "加载较早修订版本", "revisionTitle": "修订版本 r{{revision}}", "details": "修订详情", "hideDiff": "隐藏修订版本差异", "showDiff": "显示修订版本差异", "selectRevision": "选择一个修订版本以查看详情。", "revisionLoadFailed": "无法加载修订版本 r{{revision}}：{{error}}", "loadingDetails": "正在加载修订详情", "noCommitMessage": "（无提交说明）", "changedPaths": "已变更路径", "noChangedPaths": "此修订版本在当前范围内没有已变更路径。", "selectRevisionDiff": "选择一个修订版本以查看差异。" },
+  "repositoryTools": { "title": "仓库工具", "readOnly": "只读", "workingCopyRevision": "工作副本 · r{{revision}}", "tabBranchTag": "分支 / 标签", "tabMerge": "合并", "tabBlame": "追溯", "tabProperties": "属性", "tabPatch": "补丁", "cancel": "取消", "working": "正在处理…", "confirm": "确认", "dismissError": "关闭错误", "exactPaths": "涉及路径", "noChangedPaths": "没有报告变更路径。", "operationFailed": "无法完成操作。", "branchHeading": "创建分支或标签", "copyType": "复制类型", "branch": "分支", "tag": "标签", "branchReadOnly": "此会话为只读，不能预览或创建分支和标签。", "sourceUrl": "来源 URL", "sourceRevision": "来源修订版本", "sourceRevisionHint": "留空表示仓库最新修订版本（HEAD）", "branchNeedsSource": "先填写来源 URL。", "branchNeedsRevision": "来源修订须为非负整数；留空则使用 HEAD。", "branchNeedsTarget": "先填写目标路径（相对于仓库根，不能含 ..）。", "branchNeedsMessage": "先填写提交说明。", "targetPath": "目标相对路径", "relativeTo": "相对于 {{root}}", "logMessage": "提交说明", "branchMessagePlaceholder": "说明创建此分支的原因…", "tagMessagePlaceholder": "说明创建此标签的原因…", "preparingPreview": "正在准备预览…", "reviewBranch": "预览分支", "reviewTag": "预览标签", "branchPreviewReady": "分支预览已就绪，请确认。", "tagPreviewReady": "标签预览已就绪，请确认。", "branchStarted": "已开始创建分支。", "tagStarted": "已开始创建标签。", "branchPreviewFailed": "无法预览分支。", "tagPreviewFailed": "无法预览标签。", "branchCreateFailed": "无法创建分支。", "tagCreateFailed": "无法创建标签。", "mergeHeading": "合并修订版本范围", "mergeReadOnly": "此会话为只读，不能预览或应用合并。", "mergeTarget": "工作副本目标", "revisionRange": "修订版本范围", "mergeStart": "合并起始修订版本", "mergeEnd": "合并结束修订版本", "runningDryRun": "正在试运行…", "runDryRun": "试运行", "calculatingMerge": "正在计算合并变更", "mergePreviewLabel": "合并试运行预览", "dryRunPreview": "试运行预览", "pathCount": "{{count}} 条路径", "mergeNoChanges": "试运行没有发现工作副本变更。", "mergeInvalidated": "修改任一合并字段后，预览会失效。", "merging": "正在合并…", "applyMerge": "应用合并", "mergeEmpty": "填写来源和修订版本范围后，先试运行预览。", "mergeDryRunDone": "合并试运行已完成。", "mergePreviewFailed": "无法预览合并。", "mergeStarted": "已开始合并。", "mergeStartFailed": "无法开始合并。", "blameHeading": "追溯", "filePath": "文件路径", "from": "从", "to": "到", "blameStart": "追溯起始修订版本", "blameEnd": "追溯结束修订版本", "load": "加载", "loadingBlame": "正在加载逐行历史", "atRevision": "r{{revision}}", "resultTruncated": "结果已截断", "line": "行", "revision": "修订版本", "author": "作者", "date": "日期", "text": "内容", "blameNoLines": "此修订版本范围没有返回任何行。", "blameEmpty": "选择受版本控制的文本文件和修订版本范围，查看逐行历史。", "blameFailed": "无法加载追溯信息。", "propertiesHeading": "属性", "propertiesReadOnly": "可以查看属性，但此会话不能修改。", "target": "目标", "loading": "正在加载…", "refresh": "刷新", "propertyList": "SVN 属性", "name": "名称", "value": "值", "encoding": "编码", "loadingProperties": "正在加载 SVN 属性", "base64Value": "Base64 属性值", "binaryValue": "{{size}} 二进制值", "emptyValue": "（空）", "textEncoding": "文本", "deleteProperty": "删除 {{name}}", "noProperties": "此目标没有设置属性。", "refreshToLoad": "点击刷新，加载此目标自身的属性。", "editProperty": "编辑属性", "setProperty": "设置属性", "clearSelection": "清除选择", "propertyValuePlaceholder": "属性值", "base64NotEditable": "Base64 属性值不能在文本编辑器中编辑。", "reviewUpdate": "预览修改", "reviewSet": "预览设置", "propertiesFailed": "无法加载属性。", "propertyPreviewReady": "属性 {{name}} 的预览已就绪，请确认。", "propertyPreviewFailed": "无法预览属性修改。", "propertyChangeStarted": "已开始修改属性 {{name}}。", "propertyChangeFailed": "无法开始修改属性。", "patchHeading": "补丁", "patchReadOnly": "仍可导出补丁；试运行和应用已禁用。", "exportChanges": "导出工作副本变更", "scope": "范围", "loadIntoEditor": "载入编辑器", "openPatchFile": "打开补丁文件", "choosePatch": "选择 .patch 或 .diff", "applyOptions": "应用选项", "applyScope": "当前应用范围", "workingCopyRoot": "工作副本根目录", "strip": "去除前导路径层数", "patchEditor": "补丁编辑器", "savePatch": "保存补丁", "running": "正在运行…", "dryRun": "试运行", "reviewApply": "预览应用", "patchText": "补丁文本", "patchRawPlaceholder": "此文件不是有效的 UTF-8。保存、试运行和应用仍使用原始字节。", "patchPlaceholder": "载入工作副本变更、打开补丁文件，或在此粘贴统一 diff 文本。", "patchTooLarge": "补丁超过工作台的 {{size}} 安全上限。", "dryRunPassed": "试运行通过", "dryRunBlocked": "试运行受阻", "applyPatchTitle": "将此补丁应用到工作副本？", "patch": "补丁", "pastedPatch": "粘贴的补丁文本", "mode": "模式", "forwardStrip": "正向 · 去除 {{strip}} 层", "serverBytes": "服务器字节数", "bytes": "{{count}} 字节", "fileApplicable": "可应用", "fileSkipped": "已跳过", "fileRejected": "无法应用", "patchExported": "已将 {{name}} 载入补丁编辑器。", "patchExportedCount": "已将 {{count}} 个变更路径导出到 {{name}}。", "patchExportFailed": "无法导出补丁。", "patchFileTooLarge": "不在工作台中打开超过 {{size}} 的补丁文件。", "patchLoadedRaw": "已按原始字节载入 {{name}}，未生成可能失真的文本视图。", "patchLoaded": "已载入 {{name}}。", "patchReadFailed": "无法读取所选补丁文件。", "patchSaved": "已保存 {{name}}。", "patchDryRunDone": "补丁试运行已完成。", "patchPreviewFailed": "无法预览补丁。", "patchApplyStarted": "已开始应用补丁。", "patchApplyFailed": "无法应用补丁。", "patchSizeLimit": "最大 {{size}}", "patchNoText": "非 UTF-8 补丁，无法预览文本。",
+    "invalidRevision": "请输入非负的整数修订号。"
+  },
+  "repositoryBrowser": { "unknown": "未知", "root": "仓库", "filePreview": "文件预览", "loading": "正在加载…", "preview": "预览", "selectFile": "选择文件", "openDirectory": "目录", "readingFile": "正在读取仓库文件", "fetchedOnDemand": "未预览", "revision": "修订版本", "size": "大小", "encoding": "编码", "text": "文本", "lineEndings": "换行符", "binaryFile": "二进制文件", "previewLimit": "文件超出预览限制", "previewUnavailable": "预览不可用", "path": "路径", "browseError": "无法浏览仓库。", "revisionInvalid": "修订版本必须为 HEAD 或非负整数。", "pegInvalid": "Peg 修订版本必须为 HEAD、非负整数或留空。", "previewError": "无法预览仓库文件。", "title": "仓库浏览器", "pinned": "固定在 r{{revision}}", "back": "后退", "up": "上一级", "refresh": "刷新固定修订版本的仓库列表", "pathNav": "仓库路径", "revisionInput": "仓库修订版本", "peg": "Peg", "pegInput": "仓库 Peg 修订版本", "same": "相同", "go": "转到", "name": "名称", "author": "作者", "modified": "修改时间", "loadingDirectory": "正在加载仓库目录", "tryAgain": "重试", "entriesIn": "{{path}} 中的仓库项目", "empty": "此仓库目录为空。" },
+  "refresh": { "remoteWarnings": "远端刷新完成，但有警告。", "remoteWarningsDetail": "远端刷新完成，但有警告：{{detail}}", "remoteFailed": "无法检查远端修订。", "remoteFailedDetail": "无法检查远端修订：{{detail}}", "statusFailed": "无法刷新工作副本状态。", "conflictsFailed": "无法扫描工作副本冲突。", "repositoryFailed": "无法检查仓库。", "commitPreviewFailed": "无法预览提交。", "addPreviewFailed": "无法预览加入 SVN。", "actionFailed": "SVN 操作失败。" },
+  "job": { "status": "{{operation}}{{state}}", "openProgress": "{{status}}。打开操作进度。", "output": "{{operation}}输出", "terminalOutput": "{{operation}}终端输出", "kind": { "checkout": "检出", "update": "更新", "commit": "提交", "add": "加入 SVN", "lock": "锁定", "unlock": "解锁", "cleanup": "清理", "resolve": "解决冲突", "revert": "还原", "ignore": "忽略", "delete": "删除", "move": "移动", "rename": "重命名", "switch": "切换", "relocate": "重新定位", "branch": "创建分支", "tag": "创建标签", "merge": "合并", "propertySet": "设置属性", "propertyDelete": "删除属性", "patchApply": "应用补丁", "automationScript": "自动化脚本", "unknown": "SVN 操作" }, "state": { "queued": "排队中", "running": "进行中", "cancelling": "正在取消", "succeeded": "已完成", "failed": "失败", "cancelled": "已取消" }, "refreshFailed": "{{operation}}后无法刷新工作副本状态。", "completed": "{{operation}}已完成。", "cancelled": "{{operation}}已取消。", "failed": "{{operation}}失败。", "finishCheckFailed": "无法完成{{operation}}后的检查。", "conflictsNeedAttention": "有 {{count}} 项冲突需要处理。", "conflictNeedsAttention": "冲突状态需要处理。", "conflictRemains": "解决完成后该路径仍处于冲突状态。", "resolutionIncomplete": "冲突解决未完成。", "scanIncompleteSelected": "冲突扫描尚未完成，当前冲突仍保持选中。", "noActiveOperation": "没有可取消的活动 SVN 操作。", "revert": { "completed": "已按工作副本基准还原 {{count}} 项。", "partial": "已还原 {{count}} 项；另有 {{unresolved}} 项无法核实。继续前请检查工作副本。", "cancelled": "还原已取消。其中 {{count}} 项已经生效并保持生效；取消不等于回滚。", "failed": "还原失败。其中 {{count}} 项已经生效，其余未核实。" } },
+  "automation": { "output": "输出", "run": "运行", "showOutput": "显示脚本输出", "outputTitle": "{{status}}。显示脚本输出。", "runProfile": "运行 {{name}}", "chooseScript": "选择要运行的脚本", "addScript": "添加脚本…", "editScript": "编辑 {{name}}", "makeDefault": "将 {{name}} 设为默认", "removeScript": "移除 {{name}}", "options": "脚本选项" },
+  "workingCopy": { "choose": "选择工作副本", "removedElsewhere": "此条目已被另一个工作台进程移除。", "actionFailed": "工作副本操作失败。", "openFailed": "无法打开工作副本。", "saveFailed": "无法保存工作副本详情。", "removeFailed": "无法移除工作副本。", "activity": "{{name}} 中的活动：{{status}}", "statusChanged": "状态已变更", "count": "{{count}} 个工作副本", "countPlural": "{{count}} 个工作副本", "dialog": "工作副本", "close": "关闭工作副本切换器", "loading": "正在加载工作副本", "empty": "没有已登记的工作副本。", "label": "工作副本标签", "saveLabel": "保存工作副本标签", "current": "当前工作副本。", "manage": "管理 {{name}}", "unpin": "取消固定", "pin": "固定", "rename": "重命名", "relink": "重新关联并打开", "forget": "忘记", "filesStay": "文件会保留在磁盘上。", "cancel": "取消", "addExisting": "添加已有工作副本…" },
+  "operationOutput": { "added": "已添加", "updated": "已更新", "deleted": "已删除", "conflicted": "冲突", "merged": "已合并", "existed": "已存在", "replaced": "已替换", "external": "外部定义", "sending": "发送", "adding": "添加", "deleting": "删除", "replacing": "替换", "updating": "更新", "completed": "完成", "conflicts": "冲突", "textConflicts": "文本冲突", "propertyConflicts": "属性冲突", "treeConflicts": "树冲突", "skippedPaths": "已跳过路径", "transmitting": "传输", "committing": "提交", "resolved": "已解决", "error": "错误", "warning": "警告", "diagnostic": "诊断", "output": "输出", "committedRevision": "已提交为修订版本 r{{revision}}", "updatedToRevision": "已更新到修订版本 r{{revision}}", "atRevision": "已是修订版本 r{{revision}}", "externalAtRevision": "外部定义位于修订版本 r{{revision}}", "conflictSummary": "冲突汇总", "conflictSummaryParts": "冲突汇总：{{parts}}", "summaryPartSeparator": "，", "fileData": "文件数据" },
+  "operationProgress": { "close": "关闭", "outputIncomplete": "输出记录不完整，详见原始输出。", "verifyCancelledOutcome": "操作已取消，仓库结果仍需核实。", "pathRecords": "{{count}} 条路径记录", "errorCount": "{{count}} 处错误", "errorLabel": "错误", "pathOrInfo": "路径 / 信息", "nextError": "下一处错误", "errorPosition": "{{current}} / {{total}}", "rawOutput": "原始输出", "previousOutputPage": "上一页", "nextOutputPage": "下一页", "outputPage": "{{current}} / {{total}}", "remoteOutcomeTitle": "{{operation}}结果待核实", "partialResultTitle": "{{operation}}结果待检查", "verifyBeforeRetry": "先核对仓库结果，勿直接重试。", "outOfDateNote": "仓库里已有更新的版本，本次没有提交任何内容。先更新工作副本，处理可能的冲突后再提交；提交说明和待提交列表都已保留。", "updateWorkingCopy": "更新工作副本", "commitConflictedNote": "仍有未解决的冲突，本次没有提交任何内容。先解决冲突，再重新提交；提交说明和待提交列表都已保留。", "openConflictEditor": "打开冲突编辑器", "openInConflictEditor": "在冲突编辑器中打开", "readyToRecommit": "工作副本已更新且没有冲突，可以回到本地变更重新提交。", "partialResultNote": "可能有部分变更，请检查本地状态。", "errorOutOfDate": "文件已过期，需要先更新。", "errorUnresolvedConflicts": "存在未解决的冲突，无法提交。", "errorRemainsInConflict": "文件仍处于冲突状态，需要先解决冲突。", "useMineConflicts": "冲突块用我的版本", "useMineFile": "整个文件用我的版本", "useTheirsConflicts": "冲突块用对方版本", "useTheirsFile": "整个文件用对方版本", "keepCurrent": "按当前内容标记为已解决", "markersRemain": "文件中仍有 {{count}} 处冲突标记（<<<<<<< / >>>>>>>）。标记为已解决后，它们会作为普通内容随下次提交进入仓库。", "applyWithMarkers": "仍标记为已解决", "mergeDirectories": "合并双方目录", "readOnly": "此会话为只读。", "scanIncomplete": "冲突扫描尚未完成。", "stateStale": "冲突状态已过期。", "reviewEditor": "请在冲突编辑器中复核此冲突。", "quickOnlyUpdateCommit": "快速解决仅适用于更新和提交结果。", "resolveFailed": "无法解决该冲突。", "inspectFailed": "无法检查此冲突。", "previewFailed": "无法预览此解决方式。", "startFailed": "无法开始解决冲突。", "cancelFailed": "无法取消 SVN 操作。", "liveTerminal": "实时终端输出", "changedPaths": "{{count}} 个已变更路径", "scriptNoOutput": "脚本未产生输出。", "scriptWaiting": "正在等待脚本输出…", "action": "操作", "path": "路径", "rowActions": "行操作", "binary": "二进制", "conflictActions": "{{path}} 的冲突操作", "noOutput": "未返回 SVN 输出。", "waitingOutput": "正在等待 SVN 输出…", "earlierUnavailable": "较早输出不可用{{detail}}。", "droppedLines": "（{{count}} 行）", "outputLoadFailed": "无法加载完整输出，正在显示当前可用条目。", "previewTitle": "冲突解决预览", "closePreview": "关闭解决预览", "preparing": "正在准备精确 SVN 操作…", "submitting": "正在提交已审核的解决方式…", "resolving": "正在解决…", "verifying": "正在验证冲突状态…", "resolutionProgress": "解决操作正在进行。", "cancel": "取消", "apply": "应用", "details": "操作详情", "phase": "阶段", "outputLines": "输出行数", "currentOutput": "当前输出", "partialWorkingCopy": "工作副本可能已部分变更。继续前请刷新状态。", "remoteNeedsVerify": "取消前仓库操作可能已完成。请刷新日志或锁状态以核实。", "items": "{{count}} 项", "conflicts": "{{count}} 项冲突", "checkingConflicts": "正在检查冲突", "knownConflicts": "已知 {{count}} 项冲突", "scanStatusIncomplete": "冲突扫描未完成", "jumpNext": "跳到下一个冲突", "hide": "隐藏", "cancelling": "正在取消…", "cancelOperation": "取消操作", "credentials": "设置凭据后重新审核", "ok": "确定", "resolveMenu": "解决 {{path}} 中的冲突", "checkingConflict": "正在检查冲突…", "reviewInEditor": "在冲突编辑器中复核", "remoteOutcomeUnknown": "结果未知：该操作可能已在仓库完成。请先刷新状态核实，不要直接重试。" },
+  "revert": {
+    "titleOne": "还原 1 项变更？",
+    "titleOther": "还原 {{count}} 项变更？",
+    "subtitle": "以下是所选项目的准确后果，除此之外不会有任何改动。",
+    "baseNote": "每一项都恢复到其工作副本基准（BASE）。此过程不会从仓库获取最新修订。",
+    "preparing": "正在检查所选变更…", "preparingHint": "仅针对本地工作副本核对已选的 {{count}} 项。关闭本窗口即可停止。",
+    "scope": "已选 {{selected}} 项，可还原 {{count}} 项",
+    "retryPreview": "重新检查",
+    "showDiff": "查看差异",
+    "hideDiff": "收起差异",
+    "moveCounterpart": "关联路径不在本次还原范围：{{path}}",
+    "obstructed": "路径被未版本控制的文件占用。",
+    "impliedSubtree": "包含 {{count}} 个子项",
+    "impliedSubtreeOne": "包含 1 个子项",
+    "technicalDetails": "技术详情",
+    "technical": {
+      "exactTargets": "精确目标",
+      "coverage": "效果覆盖",
+      "coverageComplete": "完整",
+      "coverageBounded": "有界：整个子树，未逐项枚举后代",
+      "planId": "计划"
+    },
+    "group": {
+      "treeConflict": "还原并清除树冲突",
+      "treeConflictHint": "还原受害项会恢复其基准状态并清除树冲突标记；更新中的冲突方不会被应用。",
+      "restoreReplaced": "撤销替换",
+      "restoreReplacedHint": "替换被撤销，该节点恢复为基准版本。",
+      "undoCopy": "撤销复制或移动",
+      "undoCopyHint": "被复制的节点取消调度，其本地副本会被删除。",
+      "restoreDeleted": "恢复已删除或缺失的文件",
+      "restoreDeletedHint": "该项按原始基准内容恢复。",
+      "undoAdd": "撤销新增",
+      "undoAddHint": "该项取消调度；本地文件保留在磁盘上，转为未版本控制。",
+      "clearConflict": "还原并清除冲突",
+      "clearConflictHint": "冲突被丢弃，文件回到基准状态。这并不等于已与对方的变更正确合并。",
+      "discardProperties": "还原属性",
+      "discardPropertiesHint": "属性值回到基准状态，反映属性的内容可能随之变化。",
+      "restoreProperties": "还原内容和属性",
+      "restorePropertiesHint": "文件与其属性一起回到基准状态。",
+      "discardContent": "还原内容",
+      "discardContentHint": "本地修改将被永久丢弃，并恢复基准内容。"
+    },
+    "localFile": {
+      "kept": "保留本地文件，取消版本控制",
+      "removed": "删除本地副本",
+      "restored": "文件内容按工作副本基准恢复。"
+    },
+    "excluded": {
+      "obstructed": "已阻止，以下路径不会有任何还原动作：{{paths}}",
+      "notVersioned": "无需还原；以下路径不在版本控制之下：{{paths}}",
+      "unclassified": "以下项目在本次任务中没有安排效果：{{paths}}",
+      "summary": "跳过 {{count}} 项",
+      "obstructedReason": "路径被占用",
+      "notVersionedReason": "未版本控制",
+      "unclassifiedReason": "不在本次还原范围"
+    },
+    "submit": {
+      "discard": "还原 {{count}} 项",
+      "discardOne": "还原",
+      "discardAndUnschedule": "还原并撤销新增（{{count}}）",
+      "discardAndUnscheduleOne": "撤销新增",
+      "discardAndRemoveCopy": "还原并删除副本（{{count}}）",
+      "discardAndRemoveCopyOne": "删除本地副本",
+      "discardAndClearConflict": "还原并清除冲突（{{count}}）",
+      "discardAndClearConflictOne": "还原并清除冲突",
+      "discardProperties": "还原属性（{{count}}）",
+      "discardPropertiesOne": "还原属性",
+      "restoreProperties": "还原内容和属性（{{count}}）",
+      "restorePropertiesOne": "还原内容和属性",
+      "restore": "还原 {{count}} 项",
+      "restoreOne": "还原"
+    }
+  },
+  "appFeedback": {
+    "protectedDraftChanged": "受保护的编辑内容在打开工作副本前已发生变化。请核对后重试。", "workingCopyAddedNotOpened": "已添加工作副本，但无法在此窗口中打开。", "workingCopyOpenFailed": "无法打开工作副本。", "preferenceSaveFailed": "无法保存布局偏好设置。", "sessionRefreshFailed": "身份验证失败后无法刷新工作副本会话。请从宿主重新打开。", "svnEnvironmentRefreshFailed": "无法重新检测 SVN 环境。", "credentialsMissing": "未提供 SVN 凭据。", "readOnly": "此工作副本受只读保护。", "operationPreviewFailed": "无法预览 SVN 操作。", "operationFailed": "SVN 操作失败。", "defaultUpdateFailed": "无法启动默认更新。",
+    "quickOnlyUpdateCommit": "快速解决仅适用于已完成的更新或提交结果。", "finishCurrentResolution": "请先完成当前冲突解决，再开始另一项操作。", "retryConflictScan": "解决此路径前请重新扫描冲突。", "waitUpdatePostflight": "解决冲突前请等待更新的结束后扫描完成。", "conflictNoLongerPresent": "此冲突已不在最新完整扫描中。", "finishActiveWrite": "请先完成当前 SVN 操作，再开始另一项写入。", "resolutionPreviewCancelled": "已取消此解决预览。", "resultNoLongerAvailable": "更新或提交结果已不可用。", "resolutionPreviewInactive": "此解决预览已不再有效。请重新审核。",
+    "automationAddFailed": "无法添加自动化脚本。", "automationAdded": "已添加自动化脚本。", "automationChooseFailed": "无法选择自动化脚本。", "automationChooseBeforeRun": "运行前请选择自动化脚本。", "automationStartFailed": "无法启动自动化脚本。", "automationDefaultFailed": "无法选择默认自动化脚本。", "automationOpenFailed": "无法打开自动化脚本。", "automationRemoveFailed": "无法移除自动化脚本。", "automationLoadFailed": "无法加载自动化脚本。",
+    "writePreviewCancelled": "已取消此写入预览。", "writePreviewInactive": "此写入预览已不再有效。请重新预览操作。", "activeWorkingCopyRequired": "需要活动工作副本。", "mergeDryRunRequired": "应用前请重新执行合并试运行。", "patchScopeMismatch": "补丁目标必须与活动工作副本范围完全一致。", "patchPreviewMetadataMissing": "服务端补丁预览未包含精确字节数和 SHA-256。", "patchDryRunRequired": "应用前请重新执行补丁试运行。", "patchPreviewSummary": "{{count}} 个精确目标 · {{sha}}"
+  },
+  "recovery": {
+    "edit": {
+      "title": "恢复 {{count}} 项备份？",
+      "subtitle": "以下就是副本中保存的确切文件。其他内容不受影响，也不会访问仓库。",
+      "submit": "恢复备份（{{count}}）",
+      "warning": "当前文件内容将被备份替换。"
+    },
+    "page": {
+      "title": "本地备份",
+      "subtitle": "SealSVN 在丢弃本地修改前保存的副本。它们位于工作副本之外，也从不提交。",
+      "close": "关闭",
+      "refresh": "刷新",
+      "retry": "重试",
+      "loading": "正在读取已保存的副本",
+      "location": "保存位置",
+      "unavailable": "当前宿主不提供",
+      "used": "已用空间",
+      "usedOfLimit": "{{used}} / {{limit}}",
+      "records": "记录",
+      "recordCount": "{{count}} 条记录，其中 {{protected}} 条仍在使用中",
+      "recordCreated": "保存于 {{when}}",
+      "properties": "{{count}} 个属性值",
+      "propertiesLabel": "属性",
+      "empty": "还没有保存任何本地内容。",
+      "restore": "恢复这些内容",
+      "notRestorableChanged": "这些路径在操作之后又被修改过，恢复会覆盖更新的工作。请改为比较或导出该副本。",
+      "notRestorableUnfinished": "这份副本从未被核实为可用，只保留供手动导出。"
+    },
+    "state": {
+      "planned": "准备中",
+      "capturing": "保存中",
+      "ready": "已保存",
+      "executing": "操作进行中",
+      "verifying": "正在核查结果",
+      "recovered": "可恢复",
+      "failed": "未核实"
+    },
+    "target": {
+      "captured": "已保存",
+      "not-captured": "未保存",
+      "failed": "复制失败"
+    },
+    "restore": {
+      "none": "SealSVN 没有为这次修改保存可找回的副本；执行后无法通过 SealSVN 恢复。",
+      "exportOnly": "已保存原始字节，可以导出；但不提供自动恢复。",
+      "content": "已保存原始文件内容，之后可以恢复。",
+      "verifiedReverse": "存在经验证的反向操作。"
+    },
+    "note": {
+      "none": "这些变更无法从本地备份恢复。",
+      "content": "执行前，SealSVN 会为其中 {{count}} 项保存独立的当前内容副本，之后可以查看或恢复。",
+      "contentSome": "仅 {{count}} / {{total}} 项可通过内容备份恢复。"
+    },
+    "unsupported": {
+      "absentSource": "本地文件已经不存在，没有可复制的原始内容。",
+      "scheduleChange": "这是调度状态变化而不是内容修改，内容副本无法撤销它。",
+      "structuralChange": "这改变的是结构而不是文件内容，内容副本无法撤销它。",
+      "unreadableSource": "无法安全读取当前内容。"
+    }
+  },
+  "conflict": { "route": { "sideText": "{{lines}} 行 · {{encoding}}", "sideBinary": "二进制 · {{size}}", "sideTooLarge": "过大，未读取 · {{size}}", "sideMissing": "不存在","textReason":"该冲突可以在下方编辑器中逐行合并。","binaryReason":"该冲突没有可编辑的文本侧，只能整份文件二选一。","propertyReason":"该冲突针对 SVN 属性而非文件内容。请选择保留哪一侧的属性状态。","treeReason":"这是结构冲突：你的动作与对方动作对该路径的意图不一致。","unavailableReason":"该冲突无法在此按文本编辑，只能整份文件选择。","externalTool":"SealSVN 不会启动外部合并工具。请用你自己的工具处理该文件，然后重新加载此冲突。","option":{"working":"保留当前工作文件","workingHint":"文件内容保持现状，仅清除冲突标记。","mineFull":"整份用我的版本","mineFullHint":"结果整体替换为你的版本，对方对该文件的修改将被丢弃。","theirsFull":"整份用传入版本","theirsFullHint":"结果整体替换为传入版本，你对本文件的本地修改将被丢弃。","mergeDirectories":"合并双方目录…","mergeDirectoriesHint":"保留本地目录，传入的版本化内容将在之后更新时到达。",
+        "workingProperty": "保留当前属性",
+        "workingPropertyHint": "预览保留工作副本当前属性值并标记属性冲突已解决。",
+        "mineProperty": "使用本地属性",
+        "minePropertyHint": "预览使用本地属性值解决冲突。",
+        "theirsProperty": "使用传入属性",
+        "theirsPropertyHint": "预览使用传入属性值解决冲突。",
+        "workingTree": "保留当前树状态",
+        "workingTreeHint": "请先检查并处理目录和文件结构，再预览标记冲突已解决。"}}, "mapping": { "absentInBase": "该行在基准修订中没有对应行。", "absentInMine": "该行只存在于你的本地版本中。", "absentInIncoming": "该行只存在于对方版本中。", "absentInResult": "该行尚未出现在结果中。" , "coarse": "文件过大，不提供逐行对应。" },
+    "artifact": { "noSide": "SVN 未提供此冲突版本。", "missing": "此冲突文件已不可用。", "binary": "无法在此编辑二进制内容。", "tooLarge": "此冲突文件超过编辑器安全限制。", "noText": "没有可用的文本。", "text": "文本", "state": { "missing": "缺失", "binary": "二进制", "too-large": "文件过大", "text": "文本" } },
+    "eol": { "mixed": "混合 / 仅 CR 行尾", "none": "无行尾" },
+    "preview": { "path": "路径", "action": "操作", "saveAndResolve": "写入结果，并将此路径上所有已确认的冲突方面标记为已解决", "saveOnly": "写入结果，保留冲突状态", "expires": "预览失效时间", "reviewNotice": "保存前请仔细核对这里显示的精确变更。", "requesting": "正在请求确认…" },
+    "discard": { "openTitle": "打开另一个冲突？", "reloadTitle": "重新加载此冲突？", "description": "当前冲突中未保存的结果将被丢弃。此操作无法撤销。", "openConfirm": "丢弃并打开", "reloadConfirm": "丢弃并重新加载", "unsavedDraft": "未保存草稿" },
+    "empty": { "scanning": "正在扫描工作副本冲突", "partial": "部分工作副本范围无法扫描，因此无法报告此会话没有冲突。", "none": "没有冲突路径。" },
+    "editor": { "title": "冲突编辑器", "paths": "冲突路径", "pathsAria": "冲突路径", "lastKnownAria": "{{path}}，上次已知冲突", "lastKnownTitle": "{{path}} — 上次已知冲突；最新扫描未完成", "navigation": "冲突文件导航", "position": "第 {{current}} 个冲突，共 {{total}} 个：{{path}}", "count": "{{count}} 个冲突", "unsaved": "未保存的结果", "partialInventory": "部分工作副本范围无法扫描。已知冲突仍可使用，但此列表可能不完整。", "loading": "正在读取冲突文件", "readOnly": "此会话为只读。可以检查冲突文件，但不能保存结果。", "writeInFlight": "已审核的冲突写入仍在执行。", "awaitingPostflight": "正在根据最新工作副本冲突验证已解决路径。", "stale": "这是上次已知冲突。编辑前请重新扫描冲突。", "additionalAspects": "此路径还包含 {{aspects}} 冲突方面。编辑器无法修复其根本原因；标记为已解决会确认此路径上的每个方面。", "propertyCount": "{{count}} 个属性", "treeCount": "{{count}} 个树形", "and": "和", "markerHunk": "冲突标记块", "none": "无", "characterCount": "{{count}} 个字符", "resultAria": "冲突结果" },
+    "side": { "text": "{{title}}冲突文本", "base": "基础版本", "mine": "我的版本", "incoming": "传入版本", "result": "结果", "rawTextNotice": "仅显示原文，各行未按差异对齐。" },
+    "action": { "retryScan": "重新扫描", "previousPath": "上一个冲突路径", "nextPath": "下一个冲突路径", "discardAndReload": "丢弃结果并重新加载冲突", "reload": "重新加载冲突", "tryAgain": "重试", "reviewResolution": "审核解决方式…", "mergeDirectories": "合并双方目录…", "previousHunk": "上一个冲突标记块", "nextHunk": "下一个冲突标记块", "acceptMine": "本冲突块用我的版本", "acceptIncoming": "本冲突块用传入版本", "acceptBoth": "本冲突块两者都留", "undo": "撤销上一步编辑", "redo": "重做刚撤销的编辑", "joinOrder": "两侧保留顺序", "joinOrderMineFirst": "我的在前", "joinOrderIncomingFirst": "传入在前", "save": "保存结果", "saveAndResolve": "保存并标记为已解决" },
+    "details": { "title": "其他冲突详情", "property": "属性冲突", "tree": "树形冲突", "none": "未报告属性或树形冲突方面。" },
+    "acknowledgement": { "additional": "我了解“保存并标记为已解决”会确认属性/树形冲突方面，但不会在此编辑它们。", "markers": "我确认即使保留冲突标记，也要标记为已解决。" },
+    "error": { "load": "无法加载冲突信息。", "remains": "写入完成后，此路径仍有冲突。", "malformedMarkers": "仍存在格式错误的冲突标记，无法自动接受。", "acceptHunk": "无法接受此冲突标记块。", "staleHunk": "这些冲突标记在扫描之后发生了变化。请重新加载该冲突路径后再试。", "hunkOutOfRange": "此冲突块已不属于当前结果。请重新加载该冲突路径后再试。", "previewWrite": "无法预览冲突写入。", "startWrite": "无法开始冲突写入。" },
+    "classification": {
+      "text": "文本冲突",
+      "property": "属性冲突",
+      "tree": "树冲突",
+      "combined": "复合冲突",
+      "binary": "二进制冲突"
+    }
+  },
+  "operation": {
+    "localPathPicker": {
+      "browse": "选择路径…",
+      "title": {
+        "source": "选择要移动或重命名的路径",
+        "lock": "选择要锁定的路径",
+        "unlock": "选择要解锁的路径"
+      },
+      "subtitle": "与工作副本基准一致的文件不会出现在变更列表里，所以在这里选择，而不必手输路径。",
+      "up": "上级目录",
+      "refresh": "刷新",
+      "loading": "正在读取此目录",
+      "listAria": "目录内容",
+      "empty": "此目录中没有可选择的条目。",
+      "incomplete": "部分条目无法读取，因此未显示：{{names}}",
+      "link": "链接——无法进入",
+      "versionedClean": "已纳入版本控制，无修改",
+      "versionedChanged": "已纳入版本控制，有修改",
+      "unversioned": "不在版本控制下",
+      "nothingSelected": "尚未选择路径",
+      "cancel": "取消",
+      "use": "使用此路径"
+    },
+    "recovery-restore": {
+      "title": "恢复已保存的本地内容",
+      "description": "把已保存的内容写回这些精确路径，不访问仓库。",
+      "warning": { "local-content-only": "这只会写回已保存的本地内容；不会访问仓库，也不会恢复任何版本。" }
+    },
+    "commit": { "title": "确认 SVN 提交", "description": "使用已审核的提交说明提交已审核的版本控制路径。" },
+    "add": { "title": "确认加入 SVN", "description": "将已审核的未版本控制路径安排加入工作副本。", "warning": { "1": "此操作不会自动提交这些路径。", "paths-not-committed": "此操作不会自动提交这些路径。" } },
+    "conflict-edit": { "title": { "save": "确认保存冲突结果", "save-and-resolve": "确认保存冲突结果并解决冲突" }, "description": { "save": "将已审核结果写入精确的冲突工作文件，保留冲突状态。", "save-and-resolve": "将已审核结果写入精确的冲突工作文件，然后将此路径的所有冲突方面标记为已解决。" }, "warning": { "1": "确认前请复核冲突状态。", "2": "确认前请复核所有受影响的冲突方面。", "3": "保存后的结果仍需要检查冲突标记。", "path-remains-conflicted": "此路径会保持冲突状态，直到明确解决冲突。", "additional-aspects-resolved": "SVN 也会将这些冲突方面标记为已解决：{{aspects}}。", "conflict-markers-remain": "保存后的结果仍包含冲突标记行。" } },
+    "checkout": { "title": "确认 SVN 检出", "description": "只有确认本地目标和选项后，才会连接已审核的仓库 URL。", "warning": { "1": "批准的任务开始时会验证仓库身份和版本。", "2": "失败的检出可能留下部分目标，工作台不会自动删除。", "repository-verified-after-start": "已批准任务开始时会验证仓库身份和版本。", "partial-destination": "失败的检出可能留下部分目标，SealSVN 不会自动删除。" } },
+    "update": { "title": "确认 SVN 更新", "description": "将当前工作副本范围更新到已审核的仓库版本。", "warning": { "1": "传入冲突将保持未解决状态（accept: postpone）。", "conflicts-postponed": "传入冲突将保持未解决状态（accept: postpone）。" } },
+    "cleanup": { "title": "确认清理工作副本", "description": "在活动范围运行 svn cleanup，不删除未版本控制或已忽略文件。", "warning": { "1": "其他 SVN 客户端正在写入此工作副本时请勿继续。", "other-client-writing": "其他 SVN 客户端正在写入此工作副本时请勿继续。" } },
+    "resolve": { "title": "确认解决冲突", "description": "对精确路径应用已审核的冲突解决选择。", "warning": { "1": "此选择可能覆盖冲突的一方。", "2": "多个工作副本所有者会按顺序解决。", "3": "只会解决精确验证过的冲突路径。", "overwrites-conflict-side": "将覆盖冲突内容。", "sequential-owners": "多个工作副本会按顺序解决；后续失败无法撤销先前已完成的组。", "partial-inventory": "其他工作副本范围无法扫描；只会解决上方精确验证过的路径。", "merge-directories": "保留本地目录，完成后请更新。" } },
+    "delete": { "title": "确认 SVN 删除", "description": "安排删除已审核的版本控制路径，但不强制执行本地不安全变更。", "warning": { "1": "SVN 在安排仓库删除时会移除干净的本地文件和目录。", "clean-local-removed": "SVN 在安排仓库删除时会移除干净的本地文件和目录。" } },
+    "move": { "title": "确认 SVN 移动", "description": "移动已审核的版本控制路径。", "warning": { "1": "仅大小写变更会使用临时路径，最终步骤失败时会回滚。", "case-only-temporary-path": "Windows 仅大小写重命名会使用显示的临时路径；最终步骤失败时会自动回滚。" } },
+    "rename": { "title": "确认 SVN 重命名", "description": "在当前父目录中重命名已审核的版本控制路径。", "warning": { "1": "仅大小写变更会使用临时路径，最终步骤失败时会回滚。", "case-only-temporary-path": "Windows 仅大小写重命名会使用显示的临时路径；最终步骤失败时会自动回滚。" } },
+    "lock": { "title": "确认 SVN 锁定", "description": "锁定已审核的版本控制文件，不抢占现有锁。" },
+    "unlock": { "title": "确认 SVN 解锁", "description": "释放已审核版本控制文件上的锁。" },
+    "switch": { "title": "确认 SVN 切换", "description": "将已审核的工作副本路径切换到已审核 URL 和固定版本。", "warning": { "1": "传入冲突将保持未解决状态（accept: postpone）。", "conflicts-postponed": "传入冲突将保持未解决状态（accept: postpone）。" } },
+    "relocate": { "title": "确认 SVN 重定位", "description": "重写实际工作副本根的仓库根 URL，不移动本地文件。", "warning": { "1": "两个 URL 必须标识同一仓库 UUID。", "2": "SVN externals 会保留原有仓库 URL。", "same-repository-uuid": "重新定位仅在两个 URL 标识同一仓库 UUID 时有效。", "externals-unchanged": "SVN externals 会被忽略，并保持原有仓库 URL。", "credential-lease-reset": "如果失败的重新定位改变了工作副本根，后续请求前会清除旧的通用凭据租约。" } },
+    "branch": { "title": "确认 SVN 分支", "description": "在已审核 URL 和版本创建一个已审核的仓库端副本。", "warning": { "1": "这会立即提交新的仓库路径，不会创建本地工作副本变更。", "2": "显示的提交说明可能是节选；完整已批准说明由字节数和 SHA-256 绑定。", "repository-copy-immediate": "这会立即提交新的仓库路径，不会创建本地工作副本变更。", "message-excerpt": "显示的提交说明是节选；完整已批准说明由字节数和 SHA-256 绑定。" } },
+    "tag": { "title": "确认 SVN 标签", "description": "在已审核 URL 和版本创建一个已审核的仓库端副本。", "warning": { "1": "这会立即提交新的仓库路径，不会创建本地工作副本变更。", "2": "显示的提交说明可能是节选；完整已批准说明由字节数和 SHA-256 绑定。", "repository-copy-immediate": "这会立即提交新的仓库路径，不会创建本地工作副本变更。", "message-excerpt": "显示的提交说明是节选；完整已批准说明由字节数和 SHA-256 绑定。" } },
+    "merge": { "title": "确认 SVN 合并", "description": "将已审核的仓库版本范围应用到干净的工作副本目录。", "warning": { "1": "合并只创建本地工作副本变更；请另行复核并提交。", "2": "试运行未报告工作副本路径变更。", "3": "试运行预测到冲突，它们将保持未解决状态（accept: postpone）。", "local-changes-only": "合并只创建本地工作副本变更；请另行复核并提交。", "dry-run-no-changes": "试运行未报告工作副本路径变更。", "dry-run-conflicts": "试运行预测到冲突，它们将保持未解决状态（accept: postpone）。" } },
+    "property-set": { "title": "确认设置 SVN 属性", "description": "对每个已审核的版本控制路径，以 depth=empty 设置已审核属性值。", "warning": { "1": "这只修改工作副本属性；请另行提交属性变更。", "2": "显示的属性值可能是节选；完整已批准值由字节数和 SHA-256 绑定。", "local-properties-only": "这只修改工作副本属性；请另行提交属性变更。", "value-excerpt": "显示的属性值是节选；完整已批准值由字节数和 SHA-256 绑定。" } },
+    "property-delete": { "title": "确认删除 SVN 属性", "description": "从每个已审核的版本控制路径，以 depth=empty 删除已审核属性。", "warning": { "1": "这只修改工作副本属性；请另行提交属性变更。", "local-properties-only": "这只修改工作副本属性；请另行提交属性变更。" } },
+    "patch-apply": { "title": "确认应用 SVN 补丁", "description": "将已审核的补丁字节应用到活动工作副本范围。", "warning": { "1": "应用补丁只创建本地工作副本变更；请另行复核并提交。", "local-changes-only": "应用补丁只创建本地工作副本变更；请另行复核并提交。" } },
+    "revert": { "title": "确认 SVN 还原", "description": "只还原已审核路径的原始工作副本状态。" },
+    "ignore": { "title": "确认 SVN 忽略", "description": "将模式附加到已审核版本控制父目录的 svn:ignore。", "warning": { "1": "扩展名模式可能隐藏同一目录中的其他未版本控制文件。", "extension-pattern-broad": "扩展名模式可能隐藏同一目录中的其他未版本控制文件。" } },
+    "detail": {
+      "working-copy-scope": "工作副本范围", "commit-message": "提交说明", "primary-working-copy-scope": "主工作副本范围", "conflict-owner-scope": "冲突所有者范围", "canonical-working-copy-root": "规范工作副本根", "canonical-absolute-victim": "规范绝对目标", "working-to-result-review": "工作结果精确复核", "mode": "模式", "conflict-aspects": "冲突方面", "result-bytes": "结果字节数", "result-sha256": "结果 SHA-256", "encoding": "编码", "repository": "仓库", "revision": "版本", "depth": "深度", "externals": "外部定义", "remote-validation": "远端验证", "working-copy-root": "工作副本根", "accept": "接受方式", "selection": "选择", "working-copies": "工作副本", "external-owner": "外部所有者", "active-working-copy": "当前工作副本", "external-working-copy": "外部工作副本 · {{path}}", "source": "来源", "destination": "目标", "temporary-intermediate": "临时中间路径", "lock-message": "锁说明", "from": "从", "to": "到", "source-revision": "来源版本", "message-bytes": "说明字节数", "message-sha256": "说明 SHA-256", "revision-range": "版本范围", "absolute-merge-target": "绝对合并目标", "affected-paths": "受影响路径", "dry-run-sha256": "试运行 SHA-256", "dry-run-output": "试运行输出节选", "property": "属性", "targets": "目标", "value": "值", "value-bytes": "值字节数", "value-sha256": "值 SHA-256", "patch-bytes": "补丁字节数", "patch-sha256": "补丁 SHA-256", "strip-components": "剥离层级", "ignore-patterns": "{{parent}} 中的忽略模式"
+    },
+    "value": { "included": "包含", "ignored": "忽略", "runs-after-confirmation": "最终确认后执行", "save-and-resolve": "保存并标记为已解决", "save-only": "仅保存结果", "exact-path-count": "{{count}} 个精确路径", "path-count": "{{count}} 个路径" }
+  },
+  "native": {
+    "unsaved": {
+      "message": "仍有尚未保存或同步的输入，是否关闭？",
+      "stay": "继续编辑",
+      "leave": "仍然关闭"
+    },
+    "workingCopyPicker": {
+      "title": "选择现有 SVN 工作副本",
+      "filter": "文件夹|*.*"
+    },
+    "scriptPicker": {
+      "title": "选择自动化脚本",
+      "filter": "自动化脚本 (*.cmd;*.bat;*.ps1;*.exe)|*.cmd;*.bat;*.ps1;*.exe|所有文件 (*.*)|*.*"
+    },
+    "service": {
+      "startupTimeout": "本地工作台服务未能及时就绪。",
+      "startupFailed": "本地工作台服务无法启动：{{message}}",
+      "stoppedBeforeStartup": "本地工作台服务在启动前已停止（代码 {{code}}，信号 {{signal}}）。{{diagnostic}}",
+      "stoppedUnexpectedly": "本地工作台服务意外停止。",
+      "startupOutputUnavailable": "本地工作台服务未提供启动输出。",
+      "desktopStartupFailed": "桌面工作台无法启动。"
+    },
+    "portable": {
+      "chooseTitle": "选择 SealSVN 程序目录",
+      "chooseMessage": "首次运行会把 SealSVN 解压到下面的目录，以后直接从这里启动，不再每次解压。换用新版 portable 打开时，会在同一目录原地更新。\n草稿、工作副本登记和界面设置另存于 {{stateDirectory}}。",
+      "browse": "浏览…",
+      "browseDescription": "选择存放 SealSVN 程序的文件夹（会在其中创建 SealSVN 子目录）",
+      "ok": "确定",
+      "cancel": "取消",
+      "invalidPath": "请输入本机磁盘上的完整目录路径，不能是磁盘根目录。",
+      "notEmpty": "该目录已有不属于 SealSVN 的文件：{{path}}。请选择空目录或新目录。",
+      "missing": "记录的 SealSVN 程序目录不存在：{{path}}",
+      "notWritable": "无法写入该目录：{{message}}",
+      "preparing": "正在准备 SealSVN，首次运行或更新需要几秒钟…",
+      "busy": "另一个 SealSVN 进程正在准备程序目录，等待超时。请稍后重试。",
+      "updateBlocked": "SealSVN 需要更新到 {{version}}，但仍有 SealSVN 相关进程在运行（包括窗口关闭后仍为 Agent/MCP 连接服务的后台）。\n\n请完成正在进行的操作，关闭 SealSVN 窗口和使用它的 Agent 会话，然后点击“重试”。更新完成后会自动启动新版。未结束任何进程。",
+      "updateBlockedCli": "SealSVN 需要更新到 {{version}}，但旧版仍在运行（窗口、CLI/MCP 或共享后台）。请完成操作并关闭 SealSVN 窗口和 Agent/MCP 会话后重试。未结束任何进程，旧版文件保持不变。",
+      "installUnavailable": "记录的 SealSVN 程序目录不可用：{{path}}。{{reason}} 请双击 portable 重新选择目录后再调用。",
+      "startFailed": "SealSVN 无法启动：{{message}}",
+      "uninstallConfirm": "将删除 SealSVN 程序目录：\n{{path}}\n以及程序目录位置记录。\n\n草稿、工作副本登记和界面设置保存在 {{stateDirectory}}，默认保留；不再需要时可手动删除。\n\n继续卸载吗？",
+      "uninstallRunning": "SealSVN 仍有相关进程在运行（包括为 Agent/MCP 服务的后台）。请完成操作，关闭 SealSVN 窗口和 Agent 会话后重新运行卸载。未删除任何文件。",
+      "uninstallDone": "已卸载 SealSVN 程序。用户数据仍保留在 {{stateDirectory}}。",
+      "uninstallFailed": "卸载未完成：{{message}}",
+      "uninstallNotInstalled": "此目录不是 SealSVN portable 程序目录，未删除任何文件。"
+    }
+  },
+  "errors": {
+    "http": {
+      "OPERATION_PLAN_BLOCKED": "已复核的选择无法应用。",
+      "PREVIEW_CONFLICT": "已复核的状态不再是最新；请检查最新状态后重试。",
+      "SVN_LOCK_ALREADY_HELD": "无法锁定：文件已被 {{owners}} 锁定。",
+      "SESSION_BUSY": "本会话中另一个 SVN 操作仍在进行；请等待其完成。"
+    },
+    "plan": {
+      "deletedAncestorNotSelected": "\"{{path}}\" 位于已删除目录 \"{{relatedPath}}\" 内，而该目录不在本次提交中；请改选 \"{{relatedPath}}\" 本身（删除会递归提交）。",
+      "copiedDirectoryPartialSelection": "\"{{path}}\" 位于已复制目录 \"{{relatedPath}}\" 内；SVN 会递归提交副本，请改选 \"{{relatedPath}}\" 本身而不是部分选择。",
+      "revertObstructed": "\"{{path}}\" 已在 SVN 中删除，但该路径上存在一个未版本控制的文件；还原本地更改会静默覆盖它。请先移动或重命名该文件。"
+    }
+  },
+  "feedback": { "errorDetails": "详情", "collapseErrors": "收起错误", "pendingErrors": "查看另外 {{count}} 条错误",
+    "verifiedTargets": "已核实 {{count}} 项，待核实 {{unresolved}} 项",
+    "targetVerified": "已核实：{{path}}",
+    "targetUnverified": "待核实：{{path}}",
+    "otherCommitPaths": "其他提交项",
+    "detailsCount": "另有 {{count}} 项详情",
+    "reviewEffects": "检查本次提交的影响",
+    "conflictsRemain": "仍有 {{count}} 个冲突待处理", "conflictsPending": "有 {{count}} 个冲突待处理",
+    "inspectResult": "核对结果"
+  },
+  "cliHelp": {
+    "title": "CLI 与 Agent",
+    "intro": "Agent 和脚本可以通过命令行或 MCP 读取 SVN 状态、差异和历史，编辑提交草稿，并对明确列出的路径执行非递归 Add；提交、还原、删除等其他写操作都回到界面审核执行。",
+    "copy": "复制完整说明",
+    "copied": "已复制",
+    "copyFailed": "无法访问剪贴板，请选择文本后复制。",
+    "start": {
+      "title": "开始使用",
+      "body": "portable.exe 本身就是命令行入口：带参数运行即为 CLI/MCP，无需先打开界面；双击或无参数运行打开界面。它首次运行时把程序解压到程序目录（双击时可选择位置，命令行首次运行默认 %LOCALAPPDATA%\\SealSVN\\app），程序目录里的 sealsvn.com 接受相同的命令。\n在 portable 所在目录打开 PowerShell 运行下面的命令，或使用完整路径；文件改过名时换成实际文件名。health 检查 svn.exe 是否可用，tools 列出全部工具和参数 Schema，runtime 查看共享后台，guide 输出本指南。无需另装 Node.js，但 SVN 操作依赖本机的 svn.exe，也可在“帮助 → 关于”检查。"
+    },
+    "input": {
+      "title": "输入与输出",
+      "body": "call TOOL 与直接写工具名等效（上面的 health 就是一个工具）。除 help、guide 和 --version 输出纯文本外，所有命令都在 stdout 输出一个 JSON 对象：成功时含 schemaVersion、ok 和 result，连接后台的命令还含 runtime；失败时 ok 为 false，并含 error.code 和 error.message。诊断信息写 stderr。退出码：0 成功，1 连接或调用失败，2 参数错误。\n工具参数用 --json 传一个 JSON 对象，或用 --input 读取 UTF-8 JSON 文件（--input - 读标准输入）；中文路径和多行说明建议用文件，避免 shell 转义问题。下例先把第一行保存为 status.json，再传给 status，只读取 Assets 下已修改的项。"
+    },
+    "prepare": {
+      "title": "Agent 准备改动",
+      "body": "1. 用 status、commit_list、commit_summary 读取文件状态和共享草稿；commit_diff 读取所选路径的差异。status 返回各状态计数、有改动的文件夹和前 100 项；工作副本很大时用 under（文件夹）和 statuses 缩小范围，用 offset 翻页，直到没有 nextOffset。\n2. commit_list_add / commit_list_remove 调整明确列出的待提交路径，不改文件。\n3. commit_message_set 保存说明时，把刚从 commit_list 或 commit_summary 读到的草稿 revision 作为 expectedRevision 传入。返回 conflict: true 表示草稿已被改过、本次没有保存：保留拟好的说明，重新读取草稿，和用户确认后再决定是否重试，不要直接覆盖。\n4. svn_add_exact 只对明确列出的路径执行非递归 SVN Add：目录不会连带添加子项，未版本控制的父目录也要一并列出。它不提交。\n5. 用户回到界面审核并执行。CLI/MCP 不提供 Commit、Revert、Delete 或任意命令执行；任何命令加上 --read-only 后，也不能修改草稿或 Add。需要让用户在浏览器里查看时，open_workbench 返回的链接始终只读。\n断线、超时或没收到输出，不代表调用没有执行；重试草稿修改或 svn_add_exact 之前，先查看 SVN 状态和共享草稿。\n参数以 tools 返回的工具清单和 JSON Schema 为准，不要照示例猜。"
+    },
+    "mcp": {
+      "title": "接入 MCP 宿主",
+      "body": "运行 mcp-config，输出这台电脑上的 MCP 配置：command 是程序目录里 sealsvn.com 的完整路径，args 为 mcp，宿主通过标准输入输出（stdio）与它通信。按 Agent 宿主的格式填入即可；加 --read-only 得到只读配置，需要修改草稿或执行 Add 时不加。\nAgent 可以自己运行这条命令，经你同意后写入它自己的 MCP 配置。升级会原地更新程序目录，配置不用改。"
+    },
+    "lifecycle": {
+      "title": "共享状态与升级",
+      "body": "同一 Windows 用户和状态目录下，界面、CLI 和 MCP 共用一个后台和同一份草稿；runtime 可查看后台 PID 与启动代次。所有入口都关闭、已确认的操作也完成后，后台自动退出。\n换用新版 portable 会原地更新程序目录，旧版仍在运行时返回 PORTABLE_UPDATE_BLOCKED。遇到 LEGACY_RUNTIME_ACTIVE 或 RUNTIME_INCOMPATIBLE 也一样：先完成操作，关闭旧版的窗口和 Agent 会话再重试。SealSVN 不会自动结束旧进程。\n环境变量（共用一个后台的入口，后两项必须一致，否则返回 RUNTIME_INCOMPATIBLE）：\n· SVN_TREE_WORKBENCH_STATE_DIR：使用独立的状态目录，也就是独立的后台和草稿。\n· SVN_TREE_WORKBENCH_READ_ONLY_ROOTS：只读根目录，多个用分号分隔；其中的工作副本在任何入口都只能查看，不能写入。\n· SVN_TREE_WORKBENCH_SVN：svn.exe 的绝对路径。"
+    }
+  }
+}

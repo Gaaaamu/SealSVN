@@ -1,0 +1,102 @@
+{
+  "name": "svn-tree-workbench",
+  "version": "0.8.45",
+  "description": "SealSVN",
+  "license": "MIT",
+  "repository": "github:Gaaaamu/SealSVN",
+  "private": true,
+  "type": "module",
+  "main": "desktop/dist/main.mjs",
+  "engines": {
+    "node": ">=22.21"
+  },
+  "scripts": {
+    "build": "npm run notices:check && npm run build:server && npm --prefix ui run build && npm run build:desktop",
+    "build:server": "node scripts/build-server.mjs",
+    "build:desktop": "node scripts/generate-desktop-icon.mjs && node scripts/build-desktop.mjs",
+    "assets:brand": "node scripts/generate-sealsvn-assets.mjs",
+    "package:desktop": "node scripts/bump-desktop-package-version.mjs && npm run build && electron-builder --win --dir && node scripts/package-portable.mjs && npm run validate:desktop-resources && npm run smoke:desktop && npm run smoke:app-cli && npm run smoke:portable-cli && node scripts/finalize-desktop-package-output.mjs",
+    "release:github": "node scripts/publish-github-release.mjs",
+    "smoke:desktop": "node scripts/smoke-desktop-package.mjs",
+    "validate:desktop-resources": "node scripts/validate-desktop-resources.mjs",
+    "notices:generate": "node scripts/generate-third-party-notices.mjs --write",
+    "notices:check": "node scripts/generate-third-party-notices.mjs --check",
+    "benchmark:release": "node scripts/run-release-benchmarks.mjs",
+    "e2e:workflow": "node scripts/run-workflow-e2e.mjs",
+    "e2e:electron": "node scripts/run-electron-e2e.mjs",
+    "check:app-complexity": "node scripts/check-app-complexity.mjs",
+    "typecheck": "tsc --noEmit && npm --prefix ui run typecheck",
+    "test": "npm run check:app-complexity && vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "start": "node server/dist/mcp.mjs --standalone",
+    "smoke:app-cli": "node scripts/smoke-app-cli.mjs",
+    "smoke:portable-cli": "node scripts/smoke-app-cli.mjs --portable"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.29.0",
+    "fast-xml-parser": "5.10.1",
+    "iconv-lite": "0.7.3",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "24.10.1",
+    "electron": "37.10.3",
+    "electron-builder": "26.15.3",
+    "esbuild": "0.28.1",
+    "jsdom": "^26.1.0",
+    "playwright": "^1.56.1",
+    "typescript": "5.9.3",
+    "vitest": "4.1.10"
+  },
+  "build": {
+    "appId": "com.local.svn-tree-workbench",
+    "productName": "SealSVN",
+    "artifactName": "SealSVN-${version}-portable.${ext}",
+    "directories": {
+      "buildResources": "desktop/resources",
+      "output": "release"
+    },
+    "files": [
+      "desktop/dist/**",
+      "server/dist/**",
+      "ui/dist/**",
+      "scripts/windows-*.ps1",
+      "THIRD_PARTY_NOTICES.md",
+      "package.json",
+      "!node_modules/**"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "server/dist/**",
+      "ui/dist/**",
+      "scripts/windows-*.ps1"
+    ],
+    "extraResources": [
+      {
+        "from": "desktop/resources/icon.ico",
+        "to": "icon.ico"
+      }
+    ],
+    "win": {
+      "target": [
+        "dir"
+      ],
+      "icon": "icon.ico",
+      "requestedExecutionLevel": "asInvoker",
+      "signExecutable": false
+    },
+    "extraFiles": [
+      {
+        "from": "server/dist/runtime-bridge.exe",
+        "to": "sealsvn.com"
+      }
+    ]
+  },
+  "allowScripts": {
+    "electron@37.10.3": true,
+    "electron-winstaller@5.4.0": true,
+    "esbuild@0.28.1": true
+  }
+}

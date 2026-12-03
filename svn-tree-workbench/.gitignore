@@ -1,0 +1,16 @@
+node_modules/
+ui/node_modules/
+.npm-cache/
+.qa/
+coverage/
+.vitest/
+test-results/
+playwright-report/
+desktop/dist/
+server/dist/
+ui/dist/
+desktop/resources/icon.ico
+release/
+*.log
+*.tsbuildinfo
+.DS_Store

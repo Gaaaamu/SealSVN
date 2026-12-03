@@ -1,0 +1,474 @@
+{
+  "explorer": {
+    "reveal": "Show in File Explorer",
+    "openWorkingCopy": "Open in File Explorer",
+    "openedParent": "Local item is missing. Opened parent folder: {{path}}",
+    "failed": "Unable to open File Explorer. Check the local path and try again."
+  },
+  "app": {
+    "opening": "Opening {{productName}}",
+    "openFailed": "{{productName}} could not open",
+    "sessionUnavailable": "The workbench session is unavailable."
+  },
+  "common": {
+    "loading": "Loading",
+    "clearFilter": "Clear filter",
+    "cancel": "Cancel",
+    "keepEditing": "Keep editing",
+    "readOnly": "Read-only",
+    "inProgress": "{{label}} in progress",
+    "dismissNotification": "Dismiss notification"
+  },
+  "shell": {
+    "menu": {
+      "file": "File", "workingCopy": "Working Copy", "repository": "Repository", "help": "Help",
+      "checkoutWorkingCopy": "Checkout Working Copy…", "refreshStatus": "Refresh Status", "updateWorkingCopy": "Update Working Copy", "updateWithOptions": "Update with Options…", "cleanupWorkingCopy": "Cleanup Working Copy…", "deletePaths": "Delete Paths…", "movePath": "Move Path…", "renamePath": "Rename Path…", "switchLocation": "SVN Switch Location…", "revertLocalChanges": "Revert Local Changes…", "resolveConflicts": "Resolve Conflicts…", "openConflictEditor": "Open Conflict Editor", "showOperationProgress": "Show Operation Progress", "cancelRepositoryCheck": "Cancel Repository Check", "checkRepository": "Check Repository", "showIncomingChanges": "Show Incoming Changes", "browseRepository": "Browse Repository", "branchOrTag": "Branch or Tag…", "mergeRevisions": "Merge Revisions…", "blame": "Blame…", "properties": "Properties…", "patch": "Patch…", "lockFiles": "Lock Files…", "unlockFiles": "Unlock Files…", "relocateRepositoryRoot": "Relocate Repository Root…", "showRevisionLog": "Show Revision Log", "replaceCredentials": "Replace Credentials ({{username}})…", "setSessionCredentials": "Set Session Credentials…", "clearSessionCredentials": "Clear Session Credentials…", "about": "About {{productName}}", "languageChinese": "Language: Simplified Chinese", "languageEnglish": "Language: English"
+    },
+    "toolbar": { "checkout": "Checkout", "refresh": "Refresh", "update": "Update", "cleanup": "Cleanup", "applicationMenu": "Application menu", "readOnlySession": "Read-only session" },
+    "checkoutLauncher": { "title": "Checkout an SVN working copy", "description": "Open an existing working copy, or choose a repository and an absolute destination inside {{basePath}}.", "opening": "Opening…", "openExisting": "Open Existing Working Copy", "start": "Start Checkout" },
+    "sessionCredentialCleared": "The session credential lease was cleared.",
+    "sessionTokenMissing": "This workbench URL has no active session token. Open it again from the host that launched this session.",
+    "openFailed": "Unable to open the workbench."
+  },
+  "about": {
+    "title": "{{productName}}",
+    "sealAlt": "{{productName}} seal logo",
+    "appVersion": "Version {{version}}",
+    "close": "Close",
+    "refresh": "Check again",
+    "detectedClients": "Detected: {{clients}}",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Copy failed",
+    "status": {
+      "readyTitle": "SVN command line is ready",
+      "readyBody": "SVN command line {{version}}",
+      "missingTitle": "svn.exe was not found",
+      "missingBody": "SealSVN needs the standard SVN command line to open and operate on working copies.",
+      "unusableTitle": "svn.exe cannot run",
+      "unusableBody": "The executable was found, but its version check failed. Repair or reinstall it."
+    },
+    "install": {
+      "repairTitle": "Add the CLI to the existing TortoiseSVN install",
+      "standardTitle": "Install the standard SVN command line",
+      "tortoiseTitle": "Run the TortoiseSVN installer again",
+      "tortoiseDetail": "Enable command line client tools in the installer.",
+      "tortoiseDownloadDetail": "Open the official download page, reinstall, and enable command line client tools.",
+      "scoopTitle": "Install SlikSVN with Scoop",
+      "chocolateyTitle": "Install SlikSVN with Chocolatey",
+      "standaloneDetail": "Installs a standalone standard Subversion command line.",
+      "downloadTitle": "Open the SlikSVN download page",
+      "downloadDetail": "Download the standalone Windows SVN command-line distribution."
+    }
+  },
+  "sidebar": {
+    "workspace": "Workspace", "views": "Workbench views", "checkoutLauncher": "Checkout launcher", "localChanges": "Local Changes", "incomingChanges": "Incoming Changes", "conflictEditor": "Conflict Editor", "revisionLog": "Revision Log", "repositorySection": "Repository", "repositoryBrowser": "Repository Browser", "repositoryTools": "Repository Tools", "checkout": "Checkout", "stale": "Stale", "changeSummary": "Change Summary", "showAllStates": "Show all change states", "hideAllStates": "Hide all change states", "all": "All", "none": "None", "filterByChangeType": "Filter working copy by change type", "filterByObjectType": "Filter working copy by object type", "changeCount": "{{label}}, {{count}} change(s)", "localChangesAria": "Local Changes, {{count}}", "incomingAria": { "checking": "Incoming Changes, repository check in progress", "checkingCached": "Incoming Changes, repository check in progress, cached result: {{count}} change(s)", "notChecked": "Incoming Changes, not checked", "stale": "Incoming Changes, stale cached result: {{count}} change(s)", "ready": "Incoming Changes, {{count}} change(s)" }, "conflictAria": { "scanning": "Conflict Editor, scanning, {{count}} known conflict(s)", "incomplete": "Conflict Editor, scan incomplete, {{count}} known conflict(s)", "ready": "Conflict Editor, {{count}}" }, "state": { "modified": "Modified", "added": "Added", "deleted": "Deleted / Missing", "unversioned": "Unversioned", "conflicted": "Conflicted", "locked": "Locked", "blocked": "Blocked", "files": "Files", "directories": "Directories" }
+  },
+  "credential": { "title": "SVN credentials required", "relocateDescription": "Use a short-lived credential lease only for validating this Relocate destination.", "sessionDescription": "Use a short-lived credential lease for this workbench session.", "scope": "Repository credential scope",
+        "relocateTitle": "SVN credentials for this Relocate",
+        "scopeAccount": "Account",
+        "scopeAccountPending": "the username you enter below",
+        "scopeRepository": "Repository",
+        "scopeRepositoryUnknown": "the active working copy is still being identified",
+        "scopeStorage": "Kept",
+        "storageSession": "This session only; password is not saved",
+        "storageRelocate": "This Relocate only; password is not saved",
+        "scopeDestination": "Destination repository",
+        "useForRelocate": "Use for this Relocate",
+        "retry": { "partialOne": "The credentials were saved, but the pending operation could not be retried: {{detail}}", "partialMany": "The credentials were saved, but {{count}} pending operations could not be retried. First error: {{detail}}" }, "username": "Username", "password": "Password", "privacy": "The password is kept only in server memory, passed to SVN through stdin, and never added to the SVN auth cache.", "relocateRestriction": " This lease is restricted to the exact Relocate destination.", "authFailed": "SVN authentication failed.", "saving": "Verifying…", "useForSession": "Use for this session" },
+  "discard": { "leaveConflictTitle": "Leave Conflict Editor?", "leaveConflictDescription": "The unsaved conflict result will be discarded. This cannot be undone.", "leaveRepositoryToolsTitle": "Leave Repository Tools?", "leaveRepositoryToolsDescription": "The unfinished Repository Tools inputs will be discarded. This cannot be undone.", "switchWorkingCopiesTitle": "Switch working copies?", "switchConflictDescription": "The unsaved conflict result will be discarded if the working copy switch completes.", "switchRepositoryToolsDescription": "The unfinished Repository Tools inputs will be discarded if the working copy switch completes.", "discardAndLeave": "Discard and Leave", "discardAndSwitch": "Discard and Switch" },
+  "confirmation": { "workingCopyRoot": "Working copy root", "scopeRoot": "Current scope ({{path}})", "reviewedScope": "The reviewed operation below will run exactly within the shown scope.", "exactPaths": "Exact paths", "acknowledgeDestructive": "I understand that this operation can overwrite or permanently discard uncommitted content.", "running": "Running", "run": "Run reviewed operation",
+    "resolution": {"working": "Keep current content", "mergeDirectories": "Merge directories", "mineFull": "Use my full version", "theirsFull": "Use their full version", "mineConflict": "Use my conflicting changes", "theirsConflict": "Use their conflicting changes"} },
+  "operationForm": { "preparingPreview": "Preparing the preview…",
+    "meta": {
+      "checkout": { "title": "Checkout Working Copy", "description": "Create a new working copy at an explicit path inside the allowed checkout base." },
+      "update": { "title": "Update Working Copy", "description": "Bring the selected paths or active scope to a reviewed repository revision." },
+      "lock": { "title": "Lock Files", "description": "Lock versioned files in the repository without stealing existing locks." },
+      "unlock": { "title": "Unlock Files", "description": "Release locks owned by this working copy." },
+      "cleanup": { "title": "Cleanup Working Copy", "description": "Recover working-copy bookkeeping without deleting unversioned or ignored files." },
+      "resolve": { "title": "Resolve Conflicts", "description": "Choose how selected conflicted paths should be resolved." },
+      "revert": { "title": "Revert Local Changes", "description": "Restore pristine content for the selected exact paths." },
+      "ignore": { "title": "Ignore Unversioned Paths", "description": "Append entries to svn:ignore on versioned parent directories." },
+      "delete": { "title": "Delete from SVN", "description": "Schedule one or more versioned paths for deletion after an exact review." },
+      "move": { "title": "Move Versioned Path", "description": "Move one versioned path to a new working-copy destination while preserving SVN history." },
+      "rename": { "title": "Rename Versioned Path", "description": "Rename one versioned path inside its current parent directory." },
+      "switch": { "title": "SVN Switch Location", "description": "Point a working-copy path at another repository URL and reviewed revision." },
+      "relocate": { "title": "Relocate Repository Root", "description": "Repair repository-root URLs after the same repository has moved to a new server location." },
+      "branch": { "title": "Create Branch", "description": "Create a repository-side branch copy from a pinned revision." },
+      "tag": { "title": "Create Tag", "description": "Create a repository-side tag copy from a pinned revision." },
+      "merge": { "title": "Merge Revisions", "description": "Merge a reviewed repository revision range into a clean working-copy directory." },
+      "propertySet": { "title": "Set Property", "description": "Set one exact SVN property value on selected versioned paths." },
+      "propertyDelete": { "title": "Delete Property", "description": "Delete one exact SVN property from selected versioned paths." },
+      "patchApply": { "title": "Apply Patch", "description": "Apply a reviewed UTF-8 patch to the active working-copy scope." }
+    },
+    "repositoryUrl": "Repository URL", "absoluteDestinationPath": "Absolute destination path", "checkoutPathPlaceholder": "Absolute path inside the checkout base", "checkoutBase": "Allowed base: {{basePath}}", "revision": "Revision", "depth": "Depth", "depthWorking": "Respect working-copy depth", "depthInfinity": "Fully recursive", "depthImmediates": "Immediate children", "depthFiles": "Files only", "depthEmpty": "Empty", "checkoutConfiguredExternals": "Checkout configured externals", "updateSelectedPaths": "{{count}} selected path(s) will be updated.", "updateActiveScope": "The active working-copy scope will be updated.", "exactSelectedPaths": "Exact selected paths", "updateConfiguredExternals": "Update configured externals", "updateWarning": "Update uses conflict choice ‘postpone’. Cancellation or failure may leave a partially updated working copy.", "versionedPathsToDelete": "Versioned paths to delete, one per line", "relativePathPlaceholder": "relative/path/to/file.ext", "deleteWarning": "SVN will refuse paths with local modifications or unversioned children. This operation never forces deletion.", "sourcePath": "Source path", "destinationPath": "Destination path", "cleanVersionedPaths": "Clean versioned paths can be entered even when they do not appear in Local Changes.", "newName": "New name", "newNamePlaceholder": "renamed-file.ext", "newNameHelp": "Enter a leaf name only. The path remains in its current parent directory.", "currentRepositoryUrl": "Current repository URL", "unavailable": "Unavailable", "workingCopyPathOptional": "Working-copy path (optional)", "switchPathPlaceholder": "Leave empty to switch the active scope", "switchPathHelp": "Clean versioned paths can be entered manually.", "targetRepositoryUrl": "Target repository URL", "switchConfiguredExternals": "Switch configured externals", "switchWarning": "Switch changes which repository location supplies this working-copy path. Review the old and target URLs carefully.", "currentRepositoryRoot": "Current repository root", "newRepositoryRoot": "New repository root", "relocateWarning": "Relocate does not switch branches. Use it only when the same repository has moved and its root URL must be repaired.", "cleanupWarning": "Only plain svn cleanup will run. No unversioned, ignored, or pristine files will be removed.", "pathsRelativeToScope": "Paths relative to the active scope, one per line", "lockPathsHelp": "Clean versioned files can be entered here even when they do not appear in Local Changes.", "lockMessageOptional": "Lock message (optional)", "lockMessagePlaceholder": "Why this file needs an exclusive lock", "resolutionSource": "Resolution source", "resolutionWorking": "Keep current working content and mark resolved", "resolutionMergeDirectories": "Merge incoming and local directories", "resolutionMineFull": "Replace with my full local version", "resolutionTheirsFull": "Replace with the full incoming version", "resolutionOverwriteWarning": "This overwrites one side of the conflict.", "ignoreRule": "Ignore rule", "ignoreExact": "Exact file or directory name", "ignoreExtension": "All files with the same extension in each parent", "ignoreExtensionWarning": "Extension rules can affect files beyond the current selection.", "checking": "Checking", "reviewExactOperation": "Review exact operation"
+  },
+  "fileType": { "sourceCode": "Source code", "jsonData": "JSON data", "configuration": "Configuration", "markdownDocument": "Markdown document", "textDocument": "Text document", "image": "Image", "audio": "Audio", "video": "Video", "archive": "Archive", "database": "Database", "pdfDocument": "PDF document", "unrealAsset": "Unreal asset", "unrealMap": "Unreal map", "binary": "Binary", "folder": "Folder", "file": "File" },
+  "changes": {
+    "statusLoading": "Reading working copy status…",
+    "statusLoadingSlow": "A large working copy can take a few minutes the first time. Other views are available meanwhile.",
+    "statusFailed": "Couldn't read the working copy status.",
+    "statusRetry": "Try again",
+    "draftConflict": "The shared draft changed. Your input is preserved.",
+    "sharedMessage": "Shared message",
+    "useSharedMessage": "Use shared message",
+    "saveMyMessage": "Save my message",
+    "retrySaveMessage": "Retry saving",
+    "messageRecoveryFailed": "The recovery copy could not be saved. Copy the message before closing.",
+    "messageRecoveryLoadFailed": "Saved message copies could not be read.",
+    "retryLoadMessageCopies": "Try again",
+    "copyMessage": "Copy message",
+    "copyMessageFailed": "Copy failed. Select the message text and copy it manually.",
+    "recoveredMessages": "Unsynced message copies ({{count}})",
+    "restoreMessage": "Review this message",
+    "discardSavedMessage": "Discard saved copy",
+    "messageRecoveredReview": "Recovered input. Compare it with the shared message before saving.",
+ "title": "Working Copy Changes", "count": "{{count}} change(s)", "filteredCount": "{{visible}} of {{total}} changes shown", "filter": "Filter files or status", "expandAll": "Expand all", "collapseAll": "Collapse all", "refreshStatus": "Refresh status", "flatView": "Flat View", "flatViewTitle": "Toggle tree or flat display for this area", "hideDiff": "Hide Diff", "showDiff": "Show Diff", "addToSvnCount": "Add to SVN ({{count}})", "svnActions": "SVN Actions", "deleteSelected": "Delete selected paths…", "moveSelected": "Move selected path…", "renameSelected": "Rename selected path…", "switchSelected": "SVN Switch Location…", "switchSingleTargetHint": "SVN Switch applies to one versioned item at a time. Select exactly one versioned file or directory.", "lockSelected": "Lock files…", "unlockSelected": "Unlock files…", "resolveSelected": "Resolve selected conflicts…", "revertSelected": "Revert selected changes…", "ignoreSelected": "Ignore selected unversioned…", "revertSelectionHint": "Select the local changes to revert in the change list, then choose Revert selected changes.", "cleanup": "Cleanup working copy…", "unversionedExpansionLimited": "These unversioned directories were not expanded: {{paths}}. They are oversized or unreadable; reduce their contents or ignore them.", "noMatchingChanges": "No changes match the active filters.", "clean": "Working copy is clean.", "selectionEmpty": "No changes staged", "resizeCommit": "Resize commit message area", "commitMessage": "Commit Message", "commitPlaceholder": "Describe this change…", "diffEmpty": "Select a file to view its diff.", "availability": { "commitVersioned": "Add these paths to SVN before committing: {{paths}}", "commitConflicted": "Resolve the conflicts before committing: {{paths}}", "revertVersioned": "Only versioned changed paths can be reverted: {{paths}}", "revertVersionedPartial": "These paths are not under version control and will not be reverted: {{paths}}", "addUnversioned": "Only unversioned paths can be added to SVN: {{paths}}" }, "restTitle": "Other local changes", "hiddenConflictArtifacts": "{{count}} conflict copy file(s) hidden", "hiddenConflictArtifactsDetail": "Copies SVN made for these conflicts (such as .mine, .rN, .prej) are not listed here:\n{{files}}\nSVN removes them when the conflict is resolved; any left on disk reappear in this list.", "stagedTitle": "Ready to commit", "stageSelectionCount": "Move to this commit ({{count}})", "unstageSelectionCount": "Remove from this commit ({{count}})", "restEmptyAllStaged": "All remaining changes are already in this commit.", "resizeStaging": "Resize the remaining-changes and commit areas", "selectDirectoryChanges": "Include all directory changes", "includedBadge": "{{included}} included", "includedBadgeHidden": "{{included}} included, {{hidden}} hidden by filters", "requiredDependencies": "Parent directories created with this commit", "reviewCommitCount": "Review commit ({{count}})", "reviewPending": "Checking the staged files…", "reviewNeedsMessage": "Enter a commit message first.", "reviewNeedsItems": "Move the changes to commit into Ready to commit first.", "confirmationDismissed": "Contents changed. Check again.", "addChainCommitScope": "The following commit then covers {{count}} item(s).", "addAndCommitExecuteCount": "Add and commit {{count}} item(s)", "commitIncludedCount": "Commit these {{count}} item(s)", "planRisksLabel": "Risk notes", "riskNoVerifiedRecovery": "no local recovery copy of the pre-commit state", "reviewAddCommitCount": "Add and commit {{count}} item(s)", "addThenCommitNotice": "Files are added to SVN first, then committed: if the commit fails, they stay versioned but uncommitted and can be committed again.", "addEffectsNote": "Ignore rules and automatic properties follow your SVN configuration; ignored paths never appear in this list.", "addedPathsIncluded": "{{count}} path(s) added to SVN and included in this commit.", "includedDropped": "Removed {{count}} included item(s) that no longer have changes.",
+    "expansionSummary": "{{count}} directories were not expanded; their contents are not covered",
+    "unfollowDirectory": "Don't Follow This Folder",
+    "unfollowedCount": "{{count}} folders not followed",
+    "followDirectory": "Follow {{path}} again",
+    "expansionReadFailed": "Could not read the directory. Check access permissions and retry." },
+  "incoming": { "title": "Incoming Changes", "filter": "Filter incoming paths", "updateSelected": "Update Selected", "updateSelectedCount": "Update Selected ({{count}})", "groupSelectedCount": "{{count}} selected", "updateScope": "Update Scope…", "checkExternals": "Check externals", "cancelCheck": "Cancel repository check", "checkRepository": "Check Repository", "uncheckedTitle": "Repository status has not been checked.", "uncheckedDescription": "Refresh checks local and repository status. Check Repository only reruns the repository check.", "upToDate": "No incoming changes in the checked scope.", "noMatchingChanges": "No incoming changes match this filter.", "grid": "Incoming Changes", "external": "External", "workingCopy": "Working Copy", "workingCopyGroup": "Working Copy · {{path}}", "expand": "Expand {{path}}", "collapse": "Collapse {{path}}", "selectGroup": "Select incoming changes in {{path}}", "externalGroup": "External · {{path}}", "rowExternal": "External {{group}}: {{path}}", "rowWorkingCopy": "Working Copy: {{path}}", "selectRow": "Select {{path}}", "localCollision": "Local and incoming changes overlap", "local": "Local", "statusLocalOnly": "Local only", "statusProperties": "properties {{status}}",
+    "checkingCached": "Checking; showing the previous result below",
+    "checking": "Checking repository",
+    "failedCached": "Could not confirm the latest state; showing the previous result",
+    "failed": "Repository check failed; no result is available",
+    "cancelled": "Check cancelled; the latest state is unconfirmed",
+    "partial": "Only part of the scope was checked; {{count}} locations are incomplete",
+    "stale": "The previous result is stale; check the current scope again",
+    "coverageExternals": "Check scope: working copy and externals",
+    "coverageScope": "Check scope: current working copy, excluding externals", "coverageNeedsRecheck": "The check scope changed; check the repository again.", "status": { "added": "Added", "deleted": "Deleted", "modified": "Modified", "replaced": "Replaced", "conflicted": "Conflicted", "obstructed": "Obstructed", "missing": "Missing", "external": "External" } },
+  "commitConfirmation": { "titleAddCommit": "Confirm Add and Commit", "titleCommit": "Confirm SVN Commit", "titleAdd": "Confirm Add to SVN", "descriptionCommit": "Status will be checked again before this exact file list is committed.", "descriptionAdd": "These unversioned paths will be added to SVN. They will not be committed automatically.", "message": "Commit message", "reviewedScope": "The reviewed paths and message below will be executed exactly as shown.", "exactPaths": "Exact paths", "committing": "Committing", "adding": "Adding", "addingThenCommitting": "Adding and preparing the commit…", "commitExactPaths": "Commit exact paths", "addExactPaths": "Add exact paths", "requiredAncestors": "Parent directories committed with this commit", "subtreeWarning": "This commit deletes or copies an entire directory subtree; every descendant path is affected.", "targetsChanged": "Targets changed since the previous review", "retryReview": "Re-check" },
+  "tree": { "expand": "Expand {{name}}", "collapse": "Collapse {{name}}", "select": "Select {{name}}", "lockedBy": "Locked by {{owner}}{{comment}}", "lockedByStale": "Last seen locked by {{owner}}{{comment}}; refresh to verify.", "lockOwnerStale": "{{owner}} · unverified", "lockComment": ": {{comment}}", "unknownOwner": "unknown", "treeConflict": "Tree conflict", "propertyStatus": "Property status: {{status}}", "contentStatus": "Content status: {{status}}", "notExpanded": "not listed", "notExpandedTitle": "More than 100,000 items; not listed one by one. Right-click to stop following this folder, or handle it in File Explorer." },
+  "diff": { "unknownSize": "Unknown size", "empty": "Select an item to view its diff.", "viewer": "Diff viewer", "title": "Diff", "fullCopied": "Full diff copied", "copyFailed": "Copy full diff failed", "copyFailedReason": "The clipboard is unavailable or was refused. Select the diff text and copy it with Ctrl+C instead.", "copy": "Copy full diff", "close": "Close diff", "find": "Find in diff", "clearSearch": "Clear diff search", "matchCount": "{{current}} of {{total}}", "lineCount": "{{count}} lines", "previousMatch": "Previous diff match", "nextMatch": "Next diff match", "loading": "Loading diff", "binaryFile": "Binary file", "binaryExplanation": "SVN cannot render a line diff for this file.", "noText": "No text diff is available for this path.", "forPath": "Diff for {{path}}", "oldLine": "Old line number", "newLine": "New line number", "changeMarker": "Change marker", "content": "Content" },
+  "log": { "unknownDate": "Unknown date", "loadError": "Unable to load SVN log.", "revisionError": "Unable to load revision.", "diffError": "Unable to load revision diff.", "olderError": "Unable to load older revisions.", "title": "Revision Log", "search": "Search revision log", "searchPlaceholder": "Search revision, message, author, or path", "clearSearch": "Clear search", "refresh": "Refresh log", "revisionMessage": "Revision & message", "author": "Author", "date": "Date", "paths": "Paths", "revisions": "SVN revisions", "loading": "Loading revisions", "loadFailed": "Revision log could not be loaded: {{error}}", "tryAgain": "Try Again", "empty": "No revisions are available in this repository.", "noMatch": "No revisions match this search.", "currentRevision": "Current working-copy revision", "noMessage": "(no message)", "olderFailed": "Older revisions could not be loaded: {{error}}", "loadingMore": "Loading…", "loadOlder": "Load older revisions", "revisionTitle": "Revision r{{revision}}", "details": "Revision Details", "hideDiff": "Hide Revision Diff", "showDiff": "Show Revision Diff", "selectRevision": "Select a revision to view its details.", "revisionLoadFailed": "Revision r{{revision}} could not be loaded: {{error}}", "loadingDetails": "Loading revision details", "noCommitMessage": "(no commit message)", "changedPaths": "Changed Paths", "noChangedPaths": "This revision has no changed paths in the current scope.", "selectRevisionDiff": "Select a revision to view its diff." },
+  "repositoryTools": { "title": "Repository Tools", "readOnly": "Read-only", "workingCopyRevision": "Working copy · r{{revision}}", "tabBranchTag": "Branch / Tag", "tabMerge": "Merge", "tabBlame": "Blame", "tabProperties": "Properties", "tabPatch": "Patch", "cancel": "Cancel", "working": "Working…", "confirm": "Confirm", "dismissError": "Dismiss error", "exactPaths": "Paths", "noChangedPaths": "No changed paths were reported.", "operationFailed": "The operation could not be completed.", "branchHeading": "Create Branch or Tag", "copyType": "Copy type", "branch": "Branch", "tag": "Tag", "branchReadOnly": "This session is read-only; branches and tags cannot be previewed or created.", "sourceUrl": "Source URL", "sourceRevision": "Source revision", "sourceRevisionHint": "Leave empty for the newest repository revision (HEAD)", "branchNeedsSource": "Enter the source URL first.", "branchNeedsRevision": "The source revision must be a non-negative number; leave it empty for HEAD.", "branchNeedsTarget": "Enter a target path relative to the repository root, without \"..\" segments.", "branchNeedsMessage": "Enter a commit message first.", "targetPath": "Target relative path", "relativeTo": "Relative to {{root}}", "logMessage": "Commit message", "branchMessagePlaceholder": "Describe why this branch is being created…", "tagMessagePlaceholder": "Describe why this tag is being created…", "preparingPreview": "Preparing preview…", "reviewBranch": "Review Branch", "reviewTag": "Review Tag", "branchPreviewReady": "Branch preview is ready for confirmation.", "tagPreviewReady": "Tag preview is ready for confirmation.", "branchStarted": "Branch creation started.", "tagStarted": "Tag creation started.", "branchPreviewFailed": "Unable to preview the branch.", "tagPreviewFailed": "Unable to preview the tag.", "branchCreateFailed": "Unable to create the branch.", "tagCreateFailed": "Unable to create the tag.", "mergeHeading": "Merge Revision Range", "mergeReadOnly": "This session is read-only; merges cannot be previewed or applied.", "mergeTarget": "Working-copy target", "revisionRange": "Revision range", "mergeStart": "Merge start revision", "mergeEnd": "Merge end revision", "runningDryRun": "Running dry run…", "runDryRun": "Run Dry Run", "calculatingMerge": "Calculating merge changes", "mergePreviewLabel": "Merge dry-run preview", "dryRunPreview": "Dry-Run Preview", "pathCount": "Paths: {{count}}", "mergeNoChanges": "The dry run found no working-copy changes.", "mergeInvalidated": "Changing any merge field invalidates the preview.", "merging": "Merging…", "applyMerge": "Apply Merge", "mergeEmpty": "Enter the source and revision range, then run a dry-run preview.", "mergeDryRunDone": "Merge dry run completed.", "mergePreviewFailed": "Unable to preview the merge.", "mergeStarted": "Merge started.", "mergeStartFailed": "Unable to start the merge.", "blameHeading": "Blame", "filePath": "File path", "from": "From", "to": "To", "blameStart": "Blame start revision", "blameEnd": "Blame end revision", "load": "Load", "loadingBlame": "Loading line history", "atRevision": "at r{{revision}}", "resultTruncated": "Result truncated", "line": "Line", "revision": "Revision", "author": "Author", "date": "Date", "text": "Text", "blameNoLines": "No lines were returned for this revision range.", "blameEmpty": "Choose a versioned text file and revision range to inspect its history.", "blameFailed": "Unable to load blame information.", "propertiesHeading": "Properties", "propertiesReadOnly": "Properties can be inspected, but this session cannot change them.", "target": "Target", "loading": "Loading…", "refresh": "Refresh", "propertyList": "SVN properties", "name": "Name", "value": "Value", "encoding": "Encoding", "loadingProperties": "Loading SVN properties", "base64Value": "Base64 property value", "binaryValue": "{{size}} binary value", "emptyValue": "(empty)", "textEncoding": "Text", "deleteProperty": "Delete {{name}}", "noProperties": "No properties are set on this target.", "refreshToLoad": "Refresh to load the target's own properties.", "editProperty": "Edit Property", "setProperty": "Set Property", "clearSelection": "Clear selection", "propertyValuePlaceholder": "Property value", "base64NotEditable": "Base64 property values cannot be edited in the text editor.", "reviewUpdate": "Review Update", "reviewSet": "Review Set", "propertiesFailed": "Unable to load properties.", "propertyPreviewReady": "Property {{name}} preview is ready for confirmation.", "propertyPreviewFailed": "Unable to preview the property change.", "propertyChangeStarted": "Property {{name}} change started.", "propertyChangeFailed": "Unable to start the property change.", "patchHeading": "Patch", "patchReadOnly": "Patch export remains available. Dry run and apply are disabled.", "exportChanges": "Export Working-Copy Changes", "scope": "Scope", "loadIntoEditor": "Load into Editor", "openPatchFile": "Open Patch File", "choosePatch": "Choose .patch or .diff", "applyOptions": "Apply Options", "applyScope": "Active apply scope", "workingCopyRoot": "Working copy root", "strip": "Strip leading path components", "patchEditor": "Patch Editor", "savePatch": "Save Patch", "running": "Running…", "dryRun": "Dry Run", "reviewApply": "Review Apply", "patchText": "Patch text", "patchRawPlaceholder": "This file is not valid UTF-8. The exact raw bytes remain available for Save, Dry Run, and Apply.", "patchPlaceholder": "Load working-copy changes, open a patch file, or paste unified diff text here.", "patchTooLarge": "This patch is larger than the {{size}} in-workbench safety limit.", "dryRunPassed": "Dry run passed", "dryRunBlocked": "Dry run blocked", "applyPatchTitle": "Apply this patch to the working copy?", "patch": "Patch", "pastedPatch": "Pasted patch text", "mode": "Mode", "forwardStrip": "Forward · strip {{strip}}", "serverBytes": "Server bytes", "bytes": "{{count}} bytes", "fileApplicable": "Applicable", "fileSkipped": "Skipped", "fileRejected": "Rejected", "patchExported": "Exported {{name}} to the patch editor.", "patchExportedCount": "Exported changed paths ({{count}}) to {{name}}.", "patchExportFailed": "Unable to export a patch.", "patchFileTooLarge": "Patch files larger than {{size}} are not opened in the workbench.", "patchLoadedRaw": "Loaded {{name}} as exact raw bytes; a lossy text view was not created.", "patchLoaded": "Loaded {{name}}.", "patchReadFailed": "Unable to read the selected patch file.", "patchSaved": "Saved {{name}}.", "patchDryRunDone": "Patch dry run completed.", "patchPreviewFailed": "Unable to preview the patch.", "patchApplyStarted": "Patch application started.", "patchApplyFailed": "Unable to apply the patch.", "patchSizeLimit": "Maximum {{size}}", "patchNoText": "This patch is not UTF-8; text preview is unavailable.",
+    "invalidRevision": "Enter a non-negative whole revision number."
+  },
+  "repositoryBrowser": { "unknown": "unknown", "root": "Repository", "filePreview": "File Preview", "loading": "Loading…", "preview": "Preview", "selectFile": "Select a file", "openDirectory": "Directory", "readingFile": "Reading repository file", "fetchedOnDemand": "Not previewed", "revision": "Revision", "size": "Size", "encoding": "Encoding", "text": "text", "lineEndings": "Line endings", "binaryFile": "Binary file", "previewLimit": "File exceeds preview limit", "previewUnavailable": "Preview unavailable", "path": "Path", "browseError": "Unable to browse the repository.", "revisionInvalid": "Revision must be HEAD or a non-negative integer.", "pegInvalid": "Peg revision must be HEAD, a non-negative integer, or blank.", "previewError": "Unable to preview the repository file.", "title": "Repository Browser", "pinned": "Pinned r{{revision}}", "back": "Back", "up": "Up", "refresh": "Refresh pinned repository listing", "pathNav": "Repository path", "revisionInput": "Repository revision", "peg": "Peg", "pegInput": "Repository peg revision", "same": "Same", "go": "Go", "name": "Name", "author": "Author", "modified": "Modified", "loadingDirectory": "Loading repository directory", "tryAgain": "Try Again", "entriesIn": "Repository entries in {{path}}", "empty": "This repository directory is empty." },
+  "refresh": { "remoteWarnings": "Remote refresh completed with warnings.", "remoteWarningsDetail": "Remote refresh completed with warnings: {{detail}}", "remoteFailed": "Unable to check remote revisions.", "remoteFailedDetail": "Unable to check remote revisions: {{detail}}", "statusFailed": "Unable to refresh status.", "conflictsFailed": "Unable to scan working-copy conflicts.", "repositoryFailed": "Unable to check the repository.", "commitPreviewFailed": "Unable to preview commit.", "addPreviewFailed": "Unable to preview Add to SVN.", "actionFailed": "SVN action failed." },
+  "job": { "status": "{{operation}} {{state}}", "openProgress": "{{status}}. Open operation progress.", "output": "{{operation}} output", "terminalOutput": "{{operation}} terminal output", "kind": { "checkout": "Checkout", "update": "Update", "commit": "Commit", "add": "Add to SVN", "lock": "Lock", "unlock": "Unlock", "cleanup": "Cleanup", "resolve": "Resolve", "revert": "Revert", "ignore": "Ignore", "delete": "Delete", "move": "Move", "rename": "Rename", "switch": "Switch", "relocate": "Relocate", "branch": "Branch", "tag": "Tag", "merge": "Merge", "propertySet": "Set property", "propertyDelete": "Delete property", "patchApply": "Apply patch", "automationScript": "Automation script", "unknown": "SVN operation" }, "state": { "queued": "queued", "running": "in progress", "cancelling": "cancelling", "succeeded": "completed", "failed": "failed", "cancelled": "cancelled" }, "refreshFailed": "Working-copy status could not be refreshed after {{operation}}.", "completed": "{{operation}} completed.", "cancelled": "{{operation}} cancelled.", "failed": "{{operation}} failed.", "finishCheckFailed": "Unable to finish checking {{operation}}.", "conflictsNeedAttention": "{{count}} conflict(s) need attention.", "conflictNeedsAttention": "Conflict status needs attention.", "conflictRemains": "This path remains conflicted after the resolution completed.", "resolutionIncomplete": "Conflict resolution did not complete.", "scanIncompleteSelected": "The conflict scan is incomplete. The current conflict remains selected.", "noActiveOperation": "No active SVN operation is available to cancel.", "revert": { "completed": "Restored {{count}} item(s) to the working-copy base.", "partial": "Restored {{count}} item(s); {{unresolved}} could not be verified. Check the working copy before continuing.", "cancelled": "Revert was cancelled. {{count}} item(s) were already restored and stay restored; cancelling does not roll them back.", "failed": "Revert failed. {{count}} item(s) were already restored; the rest were not verified." } },
+  "automation": { "output": "Output", "run": "Run", "showOutput": "Show script output", "outputTitle": "{{status}}. Show script output.", "runProfile": "Run {{name}}", "chooseScript": "Choose a script to run", "addScript": "Add script…", "editScript": "Edit {{name}}", "makeDefault": "Make {{name}} default", "removeScript": "Remove {{name}}", "options": "Script options" },
+  "workingCopy": { "choose": "Choose working copy", "removedElsewhere": "This entry was removed by another Workbench process.", "actionFailed": "Working-copy action failed.", "openFailed": "Working copy could not be opened.", "saveFailed": "Working-copy details could not be saved.", "removeFailed": "Working copy could not be removed.", "activity": "Activity in {{name}}: {{status}}", "statusChanged": "status changed", "count": "{{count}} working copy", "countPlural": "{{count}} working copies", "dialog": "Working copies", "close": "Close working-copy switcher", "loading": "Loading working copies", "empty": "No working copies are registered.", "label": "Working-copy label", "saveLabel": "Save working-copy label", "current": "Current working copy. ", "manage": "Manage {{name}}", "unpin": "Unpin", "pin": "Pin", "rename": "Rename", "relink": "Relink and open", "forget": "Forget", "filesStay": "Files stay on disk.", "cancel": "Cancel", "addExisting": "Add existing working copy…" },
+  "operationOutput": { "added": "Added", "updated": "Updated", "deleted": "Deleted", "conflicted": "Conflicted", "merged": "Merged", "existed": "Existed", "replaced": "Replaced", "external": "External", "sending": "Sending", "adding": "Adding", "deleting": "Deleting", "replacing": "Replacing", "updating": "Updating", "completed": "Completed", "conflicts": "Conflicts", "textConflicts": "Text conflicts", "propertyConflicts": "Property conflicts", "treeConflicts": "Tree conflicts", "skippedPaths": "Skipped paths", "transmitting": "Transmitting", "committing": "Committing", "resolved": "Resolved", "error": "Error", "warning": "Warning", "diagnostic": "Diagnostic", "output": "Output", "committedRevision": "Committed revision r{{revision}}", "updatedToRevision": "Updated to revision r{{revision}}", "atRevision": "At revision r{{revision}}", "externalAtRevision": "External at revision r{{revision}}", "conflictSummary": "Summary of conflicts", "conflictSummaryParts": "Summary of conflicts: {{parts}}", "summaryPartSeparator": ", ", "fileData": "file data" },
+  "operationProgress": { "close": "Close", "outputIncomplete": "Output is incomplete; see raw output for details.", "verifyCancelledOutcome": "Cancelled; the repository outcome still needs verification.", "pathRecords": "{{count}} path records", "errorCount": "{{count}} errors", "errorLabel": "Error", "pathOrInfo": "Path / Message", "nextError": "Next error", "errorPosition": "{{current}} / {{total}}", "rawOutput": "Raw output", "previousOutputPage": "Previous page", "nextOutputPage": "Next page", "outputPage": "{{current}} / {{total}}", "remoteOutcomeTitle": "{{operation}} outcome unverified", "partialResultTitle": "{{operation}} result needs checking", "outOfDateNote": "The repository has newer changes; nothing was committed. Update the working copy, resolve any conflicts, then commit again. Your message and commit list are kept.", "updateWorkingCopy": "Update working copy", "commitConflictedNote": "Unresolved conflicts remain; nothing was committed. Resolve them, then commit again. Your message and commit list are kept.", "openConflictEditor": "Open Conflict Editor", "openInConflictEditor": "Open in Conflict Editor", "readyToRecommit": "The working copy is up to date with no conflicts. You can commit again from Local Changes.", "verifyBeforeRetry": "Verify the repository outcome before retrying.", "partialResultNote": "Some changes may have taken effect. Check local status.", "errorOutOfDate": "The file is out of date. Update it first.", "errorUnresolvedConflicts": "Unresolved conflicts prevent this commit.", "errorRemainsInConflict": "The file is still in conflict. Resolve it first.", "useMineConflicts": "Use mine for conflicts", "useMineFile": "Use mine for whole file", "useTheirsConflicts": "Use theirs for conflicts", "useTheirsFile": "Use theirs for whole file", "keepCurrent": "Mark current content resolved", "markersRemain": "Conflict markers still in the file: {{count}} (<<<<<<< / >>>>>>>). Once marked resolved, they are committed as ordinary content.", "applyWithMarkers": "Mark resolved anyway", "mergeDirectories": "Merge directories", "readOnly": "This session is read-only.", "scanIncomplete": "The conflict scan is incomplete.", "stateStale": "The conflict state is stale.", "reviewEditor": "Review this conflict in the Conflict Editor.", "quickOnlyUpdateCommit": "Quick resolution is available only for Update and Commit results.", "resolveFailed": "The conflict could not be resolved.", "inspectFailed": "Unable to inspect this conflict.", "previewFailed": "Unable to preview this resolution.", "startFailed": "Unable to start conflict resolution.", "cancelFailed": "Unable to cancel the SVN operation.", "liveTerminal": "Live terminal output", "changedPaths": "{{count}} changed path(s)", "scriptNoOutput": "The script did not produce output.", "scriptWaiting": "Waiting for script output…", "action": "Action", "path": "Path", "rowActions": "Row actions", "binary": "binary", "conflictActions": "Conflict actions for {{path}}", "noOutput": "No SVN output was returned.", "waitingOutput": "Waiting for SVN output…", "earlierUnavailable": "Earlier output is unavailable{{detail}}.", "droppedLines": " ({{count}} lines)", "outputLoadFailed": "Complete output could not be loaded. Showing the entries available now.", "previewTitle": "Conflict resolution preview", "closePreview": "Close resolution preview", "preparing": "Preparing the exact SVN action…", "submitting": "Submitting reviewed resolution…", "resolving": "Resolving…", "verifying": "Verifying the conflict state…", "resolutionProgress": "Resolution is in progress.", "cancel": "Cancel", "apply": "Apply", "details": "Operation details", "phase": "Phase", "outputLines": "Output lines", "currentOutput": "Current output", "partialWorkingCopy": "The working copy may be partially changed. Refresh status before continuing.", "remoteNeedsVerify": "The repository outcome may have completed before cancellation. Refresh Log or lock status to verify.", "items": "{{count}} item(s)", "conflicts": "{{count}} conflict(s)", "checkingConflicts": "Checking conflicts", "knownConflicts": "{{count}} known conflict(s)", "scanStatusIncomplete": "Conflict scan incomplete", "jumpNext": "Jump to next conflict", "hide": "Hide", "cancelling": "Cancelling…", "cancelOperation": "Cancel operation", "credentials": "Set credentials and review again", "ok": "OK", "resolveMenu": "Resolve conflict in {{path}}", "checkingConflict": "Checking conflict…", "reviewInEditor": "Review in Conflict Editor", "remoteOutcomeUnknown": "Outcome unknown: the operation may already have completed in the repository. Refresh status and verify before trying again." },
+  "revert": {
+    "titleOne": "Revert 1 change?",
+    "titleOther": "Revert {{count}} changes?",
+    "subtitle": "These are the exact outcomes of the selected items. Nothing else changes.",
+    "baseNote": "Each item is restored to its working-copy base (BASE). This never fetches the newest revision from the repository.",
+    "preparing": "Checking selected changes…", "preparingHint": "Checking {{count}} selected item(s) against the local working copy only. You can close this window to stop.",
+    "scope": "{{selected}} selected · {{count}} can be reverted",
+    "retryPreview": "Check again",
+    "showDiff": "Show difference",
+    "hideDiff": "Hide difference",
+    "moveCounterpart": "This is one end of a move; {{path}} is outside this task and stays as it is.",
+    "obstructed": "An unversioned file now sits at this path; SealSVN will not overwrite it.",
+    "impliedSubtree": "Also unschedules {{count}} item(s) scheduled below this directory.",
+    "impliedSubtreeOne": "Also unschedules 1 item scheduled below this directory.",
+    "technicalDetails": "Technical details",
+    "technical": {
+      "exactTargets": "Exact targets",
+      "coverage": "Effect coverage",
+      "coverageComplete": "Complete",
+      "coverageBounded": "Bounded: whole subtree, descendants not enumerated",
+      "planId": "Plan"
+    },
+    "group": {
+      "treeConflict": "Resolve a tree conflict",
+      "treeConflictHint": "Reverting the victim restores its base state and clears the tree-conflict marker. The conflicting side of the update is not applied.",
+      "restoreReplaced": "Undo a replacement",
+      "restoreReplacedHint": "The replacement is undone and the base version of the node is restored.",
+      "undoCopy": "Undo a copy or move end",
+      "undoCopyHint": "The copied node is unscheduled and its local copy is deleted.",
+      "restoreDeleted": "Restore a deleted or missing item",
+      "restoreDeletedHint": "The item comes back from its pristine base content.",
+      "undoAdd": "Undo a scheduled addition",
+      "undoAddHint": "The item is unscheduled. Its local file is kept on disk as unversioned.",
+      "clearConflict": "Clear a conflict",
+      "clearConflictHint": "The conflict is discarded and the file returns to its base state. This does not resolve the conflict with the incoming change.",
+      "discardProperties": "Discard local property changes",
+      "discardPropertiesHint": "Property values return to their base state. Content that reflects them may change with them.",
+      "restoreProperties": "Restore properties with the file",
+      "restorePropertiesHint": "The file and its properties return to their base state.",
+      "discardContent": "Discard local content edits",
+      "discardContentHint": "Local edits are permanently discarded and the base content is restored."
+    },
+    "localFile": {
+      "kept": "The local file stays on disk, untracked by SVN.",
+      "removed": "The local copy at this path is deleted.",
+      "restored": "The file content is restored from the working-copy base."
+    },
+    "excluded": {
+      "obstructed": "Blocked, so nothing will be reverted for: {{paths}}",
+      "notVersioned": "Nothing to revert; these are not under version control: {{paths}}",
+      "unclassified": "These items are not scheduled to change in this task: {{paths}}",
+      "summary": "{{count}} selected targets will not be reverted; inspect reasons and paths",
+      "obstructedReason": "Obstructed; local files are kept",
+      "notVersionedReason": "Unversioned; left unchanged",
+      "unclassifiedReason": "Outside this plan; left unchanged"
+    },
+    "submit": {
+      "discard": "Discard {{count}} local change(s)",
+      "discardOne": "Discard 1 local change",
+      "discardAndUnschedule": "Discard and unschedule {{count}} item(s)",
+      "discardAndUnscheduleOne": "Discard and unschedule 1 item",
+      "discardAndRemoveCopy": "Discard and remove the local copy ({{count}})",
+      "discardAndRemoveCopyOne": "Discard and remove the local copy",
+      "discardAndClearConflict": "Discard edits and clear the conflict ({{count}})",
+      "discardAndClearConflictOne": "Discard edits and clear the conflict",
+      "discardProperties": "Discard local property changes ({{count}})",
+      "discardPropertiesOne": "Discard local property changes",
+      "restoreProperties": "Restore properties and content ({{count}})",
+      "restorePropertiesOne": "Restore properties and content",
+      "restore": "Restore from the working-copy base ({{count}})",
+      "restoreOne": "Restore from the working-copy base"
+    }
+  },
+  "appFeedback": {
+    "protectedDraftChanged": "Protected edits changed before the working copy could be opened. Review them and try again.", "workingCopyAddedNotOpened": "Working copy was added, but it could not be opened in this window.", "workingCopyOpenFailed": "Working copy could not be opened.", "preferenceSaveFailed": "Unable to save the layout preference.", "sessionRefreshFailed": "The Working Copy session could not be refreshed after identity verification failed. Reopen it from the host.", "svnEnvironmentRefreshFailed": "Unable to check the SVN environment again.", "credentialsMissing": "SVN credentials were not provided.", "readOnly": "This working copy is protected as read-only.", "operationPreviewFailed": "Unable to preview SVN operation.", "operationFailed": "SVN operation failed.", "defaultUpdateFailed": "Unable to start the default update.",
+    "quickOnlyUpdateCommit": "Quick conflict resolution is available only from a completed Update or Commit result.", "finishCurrentResolution": "Finish the current conflict resolution before starting another.", "retryConflictScan": "Retry the conflict scan before resolving this path.", "waitUpdatePostflight": "Wait for the Update postflight scan before resolving a conflict.", "conflictNoLongerPresent": "This conflict is no longer present in the latest complete scan.", "finishActiveWrite": "Finish the active SVN operation before starting another write.", "resolutionPreviewCancelled": "This resolution preview was cancelled.", "resultNoLongerAvailable": "The Update or Commit result is no longer available.", "resolutionPreviewInactive": "This resolution preview is no longer active. Review it again.",
+    "automationAddFailed": "Unable to add the automation script.", "automationAdded": "Automation script added.", "automationChooseFailed": "Unable to choose the automation script.", "automationChooseBeforeRun": "Choose an automation script before running it.", "automationStartFailed": "Unable to start the automation script.", "automationDefaultFailed": "Unable to choose the default automation script.", "automationOpenFailed": "Unable to open the automation script.", "automationRemoveFailed": "Unable to remove the automation script.", "automationLoadFailed": "Automation scripts could not be loaded.",
+    "writePreviewCancelled": "This write preview was cancelled.", "writePreviewInactive": "This write preview is no longer active. Preview the operation again.", "activeWorkingCopyRequired": "An active working copy is required.", "mergeDryRunRequired": "Run the merge dry-run again before applying it.", "patchScopeMismatch": "Patch target must exactly match the active working-copy scope.", "patchPreviewMetadataMissing": "The server patch preview did not include an exact byte count and SHA-256.", "patchDryRunRequired": "Run the patch dry-run again before applying it.", "patchPreviewSummary": "{{count}} exact target(s) · {{sha}}"
+  },
+  "recovery": {
+    "edit": {
+      "title": "Restore saved content for {{count}} path(s)?",
+      "subtitle": "These are the exact files the saved copy holds. Nothing else changes, and the repository is not contacted.",
+      "submit": "Restore saved content ({{count}})",
+      "warning": "This replaces the current files with the saved content. If a file changed since it was saved, the restore is blocked instead of overwriting it."
+    },
+    "page": {
+      "title": "Recovered content",
+      "subtitle": "Copies SealSVN saved before discarding local changes. They live outside the working copy and are never committed.",
+      "close": "Close",
+      "refresh": "Refresh",
+      "retry": "Try again",
+      "loading": "Reading the stored copies",
+      "location": "Stored at",
+      "unavailable": "Not available on this host",
+      "used": "Space used",
+      "usedOfLimit": "{{used}} of {{limit}}",
+      "records": "Records",
+      "recordCount": "{{count}} record(s), {{protected}} still in use",
+      "recordCreated": "Saved {{when}}",
+      "properties": "{{count}} property value(s)",
+      "propertiesLabel": "Properties",
+      "empty": "No local content has been saved yet.",
+      "restore": "Restore this content",
+      "notRestorableChanged": "These paths changed after the operation, so restoring them would discard newer work. Compare or export the copy instead.",
+      "notRestorableUnfinished": "This copy was never verified as usable, so it is kept for manual export only."
+    },
+    "state": {
+      "planned": "Preparing",
+      "capturing": "Saving",
+      "ready": "Saved",
+      "executing": "Operation running",
+      "verifying": "Checking the result",
+      "recovered": "Restorable",
+      "failed": "Unverified"
+    },
+    "target": {
+      "captured": "Saved",
+      "not-captured": "Not saved",
+      "failed": "Copy failed"
+    },
+    "restore": {
+      "none": "SealSVN keeps no retrievable copy of this change. After it runs, it cannot be restored through SealSVN.",
+      "exportOnly": "The original bytes are stored and can be exported; automatic restore is not offered.",
+      "content": "The original file content is stored and can be restored later.",
+      "verifiedReverse": "A verified reverse operation is available."
+    },
+    "note": {
+      "none": "These changes cannot be restored from a local backup.",
+      "content": "Before this runs, SealSVN saves an independent copy of the current content of {{count}} item(s). You can review or restore them later.",
+      "contentSome": "Only {{count}} of {{total}} items can be restored from a content backup."
+    },
+    "unsupported": {
+      "absentSource": "The local file is already gone, so there is nothing left to copy.",
+      "scheduleChange": "This is a scheduling change, not a content edit; a content copy cannot undo it.",
+      "structuralChange": "This changes structure rather than file content, so a content copy cannot undo it.",
+      "unreadableSource": "The current content could not be read safely."
+    }
+  },
+  "conflict": { "route": { "sideText": "{{lines}} lines · {{encoding}}", "sideBinary": "binary · {{size}}", "sideTooLarge": "too large to read · {{size}}", "sideMissing": "not present","textReason":"This conflict can be merged line by line in the editor below.","binaryReason":"This conflict has no editable text side, so the whole file has to be chosen.","propertyReason":"This conflict is about SVN properties, not file content. Choose which property state to keep.","treeReason":"This is a structural conflict: your action and the incoming action disagree about this path.","unavailableReason":"This conflict cannot be edited as text here, so the whole file has to be chosen.","externalTool":"SealSVN does not launch an external merge tool. Resolve the file with your own tool, then reload this conflict.","option":{"working":"Keep the current working file","workingHint":"Keeps the file exactly as it is now and only clears the conflict marker.","mineFull":"Use my whole file","mineFullHint":"Replaces the result with your version. Changes made on the other side of this file are discarded.","theirsFull":"Use the incoming whole file","theirsFullHint":"Replaces the result with the incoming version. Your local changes to this file are discarded.","mergeDirectories":"Merge directories…","mergeDirectoriesHint":"Keeps the local directory and lets the incoming versioned contents arrive with a later update.",
+        "workingProperty": "Keep current properties",
+        "workingPropertyHint": "Review marking the property conflict resolved with the current working values.",
+        "mineProperty": "Use local properties",
+        "minePropertyHint": "Review resolving with the local property values.",
+        "theirsProperty": "Use incoming properties",
+        "theirsPropertyHint": "Review resolving with the incoming property values.",
+        "workingTree": "Keep current tree state",
+        "workingTreeHint": "Review and reconcile the file and directory structure before marking the conflict resolved."}}, "mapping": { "absentInBase": "This line has no counterpart in the base revision.", "absentInMine": "This line exists only in your local version.", "absentInIncoming": "This line exists only in the incoming version.", "absentInResult": "This line is not (or not yet) in the result.", "coarse": "Files this large are shown without line-by-line linking." },
+    "artifact": { "noSide": "SVN did not provide this conflict side.", "missing": "This conflict artifact is no longer available.", "binary": "Binary content cannot be edited here.", "tooLarge": "This conflict artifact exceeds the editor safety limit.", "noText": "No text is available.", "text": "text", "state": { "missing": "missing", "binary": "binary", "too-large": "too large", "text": "text" } },
+    "eol": { "mixed": "mixed / CR-only EOL", "none": "no line endings" },
+    "preview": { "path": "Path", "action": "Action", "saveAndResolve": "Write result and mark every acknowledged conflict aspect on this path resolved", "saveOnly": "Write result and keep conflict state", "expires": "Preview expires", "reviewNotice": "Review the result carefully before saving the exact change shown here.", "requesting": "Requesting approval…" },
+    "discard": { "openTitle": "Open another conflict?", "reloadTitle": "Reload this conflict?", "description": "The unsaved result for the current conflict will be discarded. This cannot be undone.", "openConfirm": "Discard and Open", "reloadConfirm": "Discard and Reload", "unsavedDraft": "Unsaved draft" },
+    "empty": { "scanning": "Scanning working-copy conflicts", "partial": "Some working-copy scopes could not be scanned, so this session cannot be reported conflict-free.", "none": "No conflicted paths are present." },
+    "editor": { "title": "Conflict Editor", "paths": "Conflicted Paths", "pathsAria": "Conflicted paths", "lastKnownAria": "{{path}}, last known conflict", "lastKnownTitle": "{{path}} — last known conflict; latest scan incomplete", "navigation": "Conflict file navigation", "position": "Conflict {{current}} of {{total}}: {{path}}", "count": "{{count}} conflicts", "unsaved": "Unsaved result", "partialInventory": "Some working-copy scopes could not be scanned. Known conflicts remain available, but this list may be incomplete.", "loading": "Reading conflict artifacts", "readOnly": "This session is read-only. You can inspect conflict artifacts, but cannot save a result.", "writeInFlight": "The reviewed conflict write is still running.", "awaitingPostflight": "Verifying the resolved path against the latest working-copy conflicts.", "stale": "This is a last-known conflict. Retry the conflict scan before editing it.", "additionalAspects": "This path also has {{aspects}} conflict aspect(s). The editor cannot repair their underlying cause; marking resolved acknowledges every aspect on this path.", "propertyCount": "{{count}} property", "treeCount": "{{count}} tree", "and": " and ", "markerHunk": "Marker Hunk", "none": "None", "characterCount": "{{count}} chars", "resultAria": "Conflict result" },
+    "side": { "text": "{{title}} conflict text", "base": "Base", "mine": "Mine", "incoming": "Incoming", "result": "Result", "rawTextNotice": "Shows the original text as-is; lines are not aligned by differences." },
+    "action": { "retryScan": "Retry Scan", "previousPath": "Previous conflicted path", "nextPath": "Next conflicted path", "discardAndReload": "Discard result and reload conflict", "reload": "Reload conflict", "tryAgain": "Try Again", "reviewResolution": "Review Resolution…", "mergeDirectories": "Merge Directories…", "previousHunk": "Previous marker hunk", "nextHunk": "Next marker hunk", "acceptMine": "Use mine in this block", "acceptIncoming": "Use incoming in this block", "acceptBoth": "Keep both in this block", "undo": "Undo the last edit", "redo": "Redo the last undone edit", "joinOrder": "Both sides order", "joinOrderMineFirst": "Mine first", "joinOrderIncomingFirst": "Incoming first", "save": "Save Result", "saveAndResolve": "Save & Mark Resolved" },
+    "details": { "title": "Additional conflict details", "property": "Property conflicts", "tree": "Tree conflicts", "none": "No property or tree conflict aspects were reported." },
+    "acknowledgement": { "additional": "I understand Save & Mark Resolved acknowledges the property/tree aspects without editing them here.", "markers": "I intentionally want to mark resolved with conflict markers remaining." },
+    "error": { "load": "Unable to load conflict information.", "remains": "This path remains conflicted after the write completed.", "malformedMarkers": "Automatic acceptance is unavailable while malformed conflict markers remain.", "acceptHunk": "Unable to accept this marker hunk.", "staleHunk": "These conflict markers changed since they were scanned. Reload the conflicted path and try again.", "hunkOutOfRange": "This conflict block no longer belongs to the current result. Reload the conflicted path and try again.", "previewWrite": "Unable to preview the conflict write.", "startWrite": "Unable to start the conflict write." },
+    "classification": {
+      "text": "Text conflict",
+      "property": "Property conflict",
+      "tree": "Tree conflict",
+      "combined": "Combined conflict",
+      "binary": "Binary conflict"
+    }
+  },
+  "operation": {
+    "localPathPicker": {
+      "browse": "Choose a path…",
+      "title": {
+        "source": "Choose the path to move or rename",
+        "lock": "Choose a path to lock",
+        "unlock": "Choose a path to unlock"
+      },
+      "subtitle": "Files that match the working-copy base are not listed as changes, so choose them here instead of typing the path.",
+      "up": "Parent directory",
+      "refresh": "Refresh",
+      "loading": "Reading this directory",
+      "listAria": "Directory contents",
+      "empty": "This directory has no selectable entries.",
+      "incomplete": "Some entries could not be read and are not shown: {{names}}",
+      "link": "Link — not browsable",
+      "versionedClean": "Versioned, unchanged",
+      "versionedChanged": "Versioned, changed",
+      "unversioned": "Not under version control",
+      "nothingSelected": "No path selected",
+      "cancel": "Cancel",
+      "use": "Use this path"
+    },
+    "recovery-restore": {
+      "title": "Restore Saved Local Content",
+      "description": "Puts the saved content back into these exact paths, without touching the repository.",
+      "warning": { "local-content-only": "This writes the saved local content back; the repository is not contacted and no revision is restored." }
+    },
+    "commit": { "title": "Approve SVN Commit", "description": "Commit the reviewed versioned paths using the reviewed message." },
+    "add": { "title": "Approve Add to SVN", "description": "Schedule the reviewed unversioned paths for addition to the working copy.", "warning": { "1": "This does not commit the paths automatically.", "paths-not-committed": "This does not commit the paths automatically." } },
+    "conflict-edit": { "title": { "save": "Approve conflict result save", "save-and-resolve": "Approve conflict result and resolve" }, "description": { "save": "Replace the exact conflicted working file with the reviewed result without marking it resolved.", "save-and-resolve": "Replace the exact conflicted working file with the reviewed result, then mark all conflict aspects on that path resolved." }, "warning": { "1": "Review the conflict state before confirming.", "2": "Review every affected conflict aspect before confirming.", "3": "The saved result needs another conflict-marker review.", "path-remains-conflicted": "The path remains conflicted until it is explicitly resolved.", "additional-aspects-resolved": "SVN will also mark these conflict aspects resolved: {{aspects}}.", "conflict-markers-remain": "The saved result still contains conflict marker lines." } },
+    "checkout": { "title": "Confirm SVN Checkout", "description": "The reviewed repository URL will be contacted only after you confirm the local destination and options.", "warning": { "1": "Repository identity and revision will be verified when the approved job starts.", "2": "A failed checkout can leave a partial destination that is not deleted automatically.", "repository-verified-after-start": "The repository identity and revision are verified when the approved job starts.", "partial-destination": "A failed checkout may leave a partial destination; SealSVN will not delete it automatically." } },
+    "update": { "title": "Confirm SVN Update", "description": "Update the active working-copy scope to the reviewed repository revision.", "warning": { "1": "Incoming conflicts remain unresolved (accept: postpone).", "conflicts-postponed": "Incoming conflicts remain unresolved (accept: postpone)." } },
+    "cleanup": { "title": "Confirm Working Copy Cleanup", "description": "Run svn cleanup on the active scope without deleting unversioned or ignored files.", "warning": { "1": "Do not continue while another SVN client is writing to this working copy.", "other-client-writing": "Do not continue if another SVN client is currently writing to this working copy." } },
+    "resolve": { "title": "Confirm Conflict Resolution", "description": "Apply the reviewed conflict-resolution choice to the exact paths.", "warning": { "1": "This choice can overwrite one side of a conflict.", "2": "Multiple working-copy owners are resolved sequentially.", "3": "Only the exact verified conflict paths are resolved.", "overwrites-conflict-side": "Overwrites conflicting content.", "sequential-owners": "Multiple working copies are resolved sequentially; a later failure cannot undo an earlier completed group.", "partial-inventory": "Other working-copy scopes could not be scanned; only the exact verified paths above will be resolved.", "merge-directories": "Keeps the local directory. Update afterward." } },
+    "delete": { "title": "Confirm SVN Delete", "description": "Schedule the reviewed versioned paths for deletion without forcing locally unsafe changes.", "warning": { "1": "SVN removes clean local files and directories while scheduling repository deletion.", "clean-local-removed": "SVN will remove clean local files and directories while scheduling their repository deletion." } },
+    "move": { "title": "Confirm SVN Move", "description": "Move the reviewed versioned path.", "warning": { "1": "Case-only renames use a temporary path and roll back if the final step fails.", "case-only-temporary-path": "Windows case-only renames use the displayed temporary path and automatically roll back if the final step fails." } },
+    "rename": { "title": "Confirm SVN Rename", "description": "Rename the reviewed versioned path within its current parent directory.", "warning": { "1": "Case-only renames use a temporary path and roll back if the final step fails.", "case-only-temporary-path": "Windows case-only renames use the displayed temporary path and automatically roll back if the final step fails." } },
+    "lock": { "title": "Confirm SVN Lock", "description": "Lock the reviewed versioned files in the repository without stealing existing locks." },
+    "unlock": { "title": "Confirm SVN Unlock", "description": "Release the reviewed locks from the versioned files." },
+    "switch": { "title": "Confirm SVN Switch", "description": "Switch the reviewed working-copy path to the reviewed URL and fixed revision.", "warning": { "1": "Incoming conflicts remain unresolved (accept: postpone).", "conflicts-postponed": "Incoming conflicts remain unresolved (accept: postpone)." } },
+    "relocate": { "title": "Confirm SVN Relocate", "description": "Rewrite repository-root URLs for the actual working-copy root without moving local files.", "warning": { "1": "Both URLs must identify the same repository UUID.", "2": "SVN externals retain their existing repository URLs.", "same-repository-uuid": "Relocate is only valid when both URLs identify the same repository UUID.", "externals-unchanged": "SVN externals are ignored and keep their existing repository URLs.", "credential-lease-reset": "If a failed Relocate changes the working-copy root, the old general credential lease is cleared before later requests." } },
+    "branch": { "title": "Confirm SVN Branch", "description": "Create one reviewed repository-side copy at the reviewed URL and revision.", "warning": { "1": "This commits a new repository path immediately and does not create local working-copy changes.", "2": "The displayed commit message can be an excerpt; the approved full message is bound by bytes and SHA-256.", "repository-copy-immediate": "This commits a new repository path immediately; it does not create local working-copy changes.", "message-excerpt": "The displayed commit message is an excerpt; the approved full message is bound by byte count and SHA-256." } },
+    "tag": { "title": "Confirm SVN Tag", "description": "Create one reviewed repository-side copy at the reviewed URL and revision.", "warning": { "1": "This commits a new repository path immediately and does not create local working-copy changes.", "2": "The displayed commit message can be an excerpt; the approved full message is bound by bytes and SHA-256.", "repository-copy-immediate": "This commits a new repository path immediately; it does not create local working-copy changes.", "message-excerpt": "The displayed commit message is an excerpt; the approved full message is bound by byte count and SHA-256." } },
+    "merge": { "title": "Confirm SVN Merge", "description": "Apply the reviewed repository revision range to the clean working-copy directory.", "warning": { "1": "Merge creates local working-copy changes; review and commit them separately.", "2": "The dry run reported no working-copy path changes.", "3": "The dry run predicts conflicts that remain unresolved (accept: postpone).", "local-changes-only": "Merge creates local working-copy changes only; review and commit them separately.", "dry-run-no-changes": "The dry run reported no working-copy path changes.", "dry-run-conflicts": "The dry run predicts conflicts. They will be left unresolved (accept: postpone)." } },
+    "property-set": { "title": "Confirm SVN Property Set", "description": "Set the reviewed property value on each reviewed versioned path at depth empty.", "warning": { "1": "This changes working-copy properties only; commit the property changes separately.", "2": "The displayed property value can be an excerpt; the approved full value is bound by bytes and SHA-256.", "local-properties-only": "This changes working-copy properties only; commit the property changes separately.", "value-excerpt": "The displayed property value is an excerpt; the approved full value is bound by byte count and SHA-256." } },
+    "property-delete": { "title": "Confirm SVN Property Delete", "description": "Delete the reviewed property from each reviewed versioned path at depth empty.", "warning": { "1": "This changes working-copy properties only; commit the property changes separately.", "local-properties-only": "This changes working-copy properties only; commit the property changes separately." } },
+    "patch-apply": { "title": "Confirm SVN Patch Apply", "description": "Apply the reviewed patch bytes to the active working-copy scope.", "warning": { "1": "Patch application creates local working-copy changes; review and commit them separately.", "local-changes-only": "Patch application creates local working-copy changes only; review and commit them separately." } },
+    "revert": { "title": "Confirm SVN Revert", "description": "Restore the pristine working-copy state for the reviewed paths only." },
+    "ignore": { "title": "Confirm SVN Ignore", "description": "Append patterns to svn:ignore on the reviewed versioned parent directories.", "warning": { "1": "Extension patterns can hide additional unversioned files in the same directories.", "extension-pattern-broad": "Extension patterns may hide additional unversioned files in the same directories." } },
+    "detail": {
+      "working-copy-scope": "Working copy scope", "commit-message": "Commit message", "primary-working-copy-scope": "Primary working copy scope", "conflict-owner-scope": "Conflict owner scope", "canonical-working-copy-root": "Canonical working copy root", "canonical-absolute-victim": "Canonical absolute victim", "working-to-result-review": "Exact working-to-result review", "mode": "Mode", "conflict-aspects": "Conflict aspects", "result-bytes": "Result bytes", "result-sha256": "Result SHA-256", "encoding": "Encoding", "repository": "Repository", "revision": "Revision", "depth": "Depth", "externals": "Externals", "remote-validation": "Remote validation", "working-copy-root": "Working copy root", "accept": "Accept", "selection": "Selection", "working-copies": "Working copies", "external-owner": "External owner", "active-working-copy": "Active working copy", "external-working-copy": "External working copy · {{path}}", "source": "Source", "destination": "Destination", "temporary-intermediate": "Temporary intermediate", "lock-message": "Lock message", "from": "From", "to": "To", "source-revision": "Source revision", "message-bytes": "Message bytes", "message-sha256": "Message SHA-256", "revision-range": "Revision range", "absolute-merge-target": "Absolute merge target", "affected-paths": "Affected paths", "dry-run-sha256": "Dry-run SHA-256", "dry-run-output": "Dry-run output excerpt", "property": "Property", "targets": "Targets", "value": "Value", "value-bytes": "Value bytes", "value-sha256": "Value SHA-256", "patch-bytes": "Patch bytes", "patch-sha256": "Patch SHA-256", "strip-components": "Strip components", "ignore-patterns": "Ignored patterns in {{parent}}"
+    },
+    "value": { "included": "Included", "ignored": "Ignored", "runs-after-confirmation": "Runs after final confirmation", "save-and-resolve": "Save and mark resolved", "save-only": "Save result only", "exact-path-count": "{{count}} exact path(s)", "path-count": "{{count}} path(s)" }
+  },
+  "native": {
+    "unsaved": {
+      "message": "Some input has not been saved or synced. Close anyway?",
+      "stay": "Keep editing",
+      "leave": "Close anyway"
+    },
+    "workingCopyPicker": {
+      "title": "Select an existing SVN working copy",
+      "filter": "Folders|*.*"
+    },
+    "scriptPicker": {
+      "title": "Select automation script",
+      "filter": "Automation scripts (*.cmd;*.bat;*.ps1;*.exe)|*.cmd;*.bat;*.ps1;*.exe|All files (*.*)|*.*"
+    },
+    "service": {
+      "startupTimeout": "Local workbench service did not become ready in time.",
+      "startupFailed": "Local workbench service could not start: {{message}}",
+      "stoppedBeforeStartup": "Local workbench service stopped before startup (code {{code}}, signal {{signal}}).{{diagnostic}}",
+      "stoppedUnexpectedly": "The local workbench service stopped unexpectedly.",
+      "startupOutputUnavailable": "Local workbench service did not expose startup output.",
+      "desktopStartupFailed": "The desktop workbench could not start."
+    },
+    "portable": {
+      "chooseTitle": "Choose the SealSVN program folder",
+      "chooseMessage": "On first run, SealSVN is extracted to the folder below and then starts from there without extracting again. Opening a newer portable updates this same folder in place.\nDrafts, the working-copy list and UI settings are stored separately in {{stateDirectory}}.",
+      "browse": "Browse…",
+      "browseDescription": "Choose a folder for the SealSVN program (a SealSVN subfolder is created inside it)",
+      "ok": "OK",
+      "cancel": "Cancel",
+      "invalidPath": "Enter a full folder path on a local disk. A drive root cannot be used.",
+      "notEmpty": "This folder contains files that do not belong to SealSVN: {{path}}. Choose an empty or new folder.",
+      "missing": "The recorded SealSVN program folder no longer exists: {{path}}",
+      "notWritable": "Cannot write to this folder: {{message}}",
+      "preparing": "Preparing SealSVN. The first run or an update takes a few seconds…",
+      "busy": "Another SealSVN process is preparing the program folder and did not finish in time. Try again later.",
+      "updateBlocked": "SealSVN needs to update to {{version}}, but SealSVN processes are still running (including a background service that keeps serving Agent/MCP connections after the window closes).\n\nFinish current operations, close SealSVN windows and the Agent sessions that use it, then click Retry. The new version starts automatically after the update. No process was stopped.",
+      "updateBlockedCli": "SealSVN needs to update to {{version}}, but the previous version is still running (window, CLI/MCP or shared backend). Finish operations, close SealSVN windows and Agent/MCP sessions, then retry. No process was stopped and the installed files are unchanged.",
+      "installUnavailable": "The recorded SealSVN program folder is unavailable: {{path}}. {{reason}} Double-click the portable to choose a folder again, then retry.",
+      "startFailed": "SealSVN could not start: {{message}}",
+      "uninstallConfirm": "This deletes the SealSVN program folder:\n{{path}}\nand its location record.\n\nDrafts, the working-copy list and UI settings in {{stateDirectory}} are kept. Delete them manually if you no longer need them.\n\nUninstall now?",
+      "uninstallRunning": "SealSVN processes are still running (including a background service for Agent/MCP). Finish operations, close SealSVN windows and Agent sessions, then run the uninstaller again. No files were deleted.",
+      "uninstallDone": "SealSVN was uninstalled. User data remains in {{stateDirectory}}.",
+      "uninstallFailed": "Uninstall did not finish: {{message}}",
+      "uninstallNotInstalled": "This folder is not a SealSVN portable program folder. No files were deleted."
+    }
+  },
+  "errors": {
+    "http": {
+      "OPERATION_PLAN_BLOCKED": "The reviewed selection cannot be applied.",
+      "PREVIEW_CONFLICT": "The reviewed state is no longer current; review the latest status and try again.",
+      "SVN_LOCK_ALREADY_HELD": "Unable to lock: already locked by {{owners}}.",
+      "SESSION_BUSY": "Another SVN action is still in progress for this session; wait for it to finish."
+    },
+    "plan": {
+      "deletedAncestorNotSelected": "\"{{path}}\" is inside the deleted directory \"{{relatedPath}}\", which is not part of this commit; select \"{{relatedPath}}\" itself (its deletion commits recursively).",
+      "copiedDirectoryPartialSelection": "\"{{path}}\" is inside the copied directory \"{{relatedPath}}\"; SVN commits copies recursively, so select \"{{relatedPath}}\" itself instead of a partial selection.",
+      "revertObstructed": "\"{{path}}\" was deleted in SVN, but an unversioned file now sits at its path; reverting would silently overwrite it. Move or rename that file first."
+    }
+  },
+  "feedback": { "errorDetails": "Details", "collapseErrors": "Collapse errors", "pendingErrors": "View {{count}} more error(s)",
+    "verifiedTargets": "{{count}} verified, {{unresolved}} unverified",
+    "targetVerified": "Verified: {{path}}",
+    "targetUnverified": "Unverified: {{path}}",
+    "otherCommitPaths": "Other paths committed in this task",
+    "detailsCount": "{{count}} additional details",
+    "reviewEffects": "Review this commit’s effects",
+    "conflictsRemain": "{{count}} conflicts still need attention", "conflictsPending": "{{count}} conflicts need attention",
+    "inspectResult": "Inspect result"
+  },
+  "cliHelp": {
+    "title": "CLI and Agent",
+    "intro": "Agents and scripts can use the command line or MCP to read SVN status, diffs and history, edit the commit draft, and run a non-recursive Add on explicitly listed paths. Commit, Revert, Delete and every other write are reviewed and executed in the GUI.",
+    "copy": "Copy full guide",
+    "copied": "Copied",
+    "copyFailed": "Clipboard access failed. Select and copy the text manually.",
+    "start": {
+      "title": "Get started",
+      "body": "The portable.exe is also the command line: run it with arguments for CLI/MCP, no need to open the GUI first. Double-click it or run it without arguments to open the GUI. On first run it extracts the program into a program folder (chosen on double-click; a first command-line run uses %LOCALAPPDATA%\\SealSVN\\app), and sealsvn.com in that folder takes the same commands.\nOpen PowerShell beside the portable and run the commands below, or use its full path; if you renamed the file, use the actual name. health checks that svn.exe works, tools lists every tool with its argument schema, runtime shows the shared backend, and guide prints this guide. No Node.js installation is needed, but SVN calls rely on the local svn.exe; you can also check it in Help → About."
+    },
+    "input": {
+      "title": "Input and output",
+      "body": "call TOOL and the bare tool name are equivalent (health above is a tool). Except help, guide and --version, which print plain text, every command prints one JSON object on stdout: on success it has schemaVersion, ok and result, plus runtime for commands that use the backend; on failure ok is false and it has error.code and error.message. Diagnostics go to stderr. Exit codes: 0 success, 1 connection or call failure, 2 invalid arguments.\nPass tool arguments as one JSON object with --json, or as a UTF-8 JSON file with --input (--input - reads stdin). Prefer files for Unicode paths and multiline messages to avoid shell quoting issues. The example saves the first line as status.json and passes it to status, reading only modified items under Assets."
+    },
+    "prepare": {
+      "title": "Prepare changes with an Agent",
+      "body": "1. Read file state and the shared draft with status, commit_list and commit_summary; use commit_diff for selected paths. status returns counts, changed folders and the first 100 items; in a large working copy narrow it with under (a folder) and statuses, and page with offset until nextOffset is absent.\n2. commit_list_add / commit_list_remove change only the explicitly listed draft paths, never files.\n3. Pass the draft revision you just read from commit_list or commit_summary to commit_message_set as expectedRevision. conflict: true means the draft changed and nothing was saved: keep your message, read the draft again and check with the user before retrying. Never overwrite blindly.\n4. svn_add_exact runs a non-recursive SVN Add on explicitly listed paths only: a directory does not bring its children, and unversioned parent directories must be listed too. It never commits.\n5. The user reviews and executes in the GUI. CLI/MCP expose no Commit, Revert, Delete or arbitrary commands, and --read-only on any command also blocks draft edits and Add. When the user should look in a browser, open_workbench returns a link that is always read-only.\nA disconnect, timeout or missing output does not mean the call did not run; check SVN state and the shared draft before retrying a draft edit or svn_add_exact.\nTake arguments from the tool list and JSON Schemas returned by tools, not from guesses based on examples."
+    },
+    "mcp": {
+      "title": "Connect an MCP host",
+      "body": "Run mcp-config to print the MCP entry for this computer: command is the full path of sealsvn.com in the program folder, args is mcp, and the host talks to it over standard input and output (stdio). Copy it into your Agent host's format; add --read-only for a read-only entry, or leave it out to allow draft edits and Add.\nAn Agent can run this command itself and, with your consent, add the entry to its own MCP configuration. Upgrades update the program folder in place, so the entry never needs changing."
+    },
+    "lifecycle": {
+      "title": "Shared state and upgrades",
+      "body": "For the same Windows user and state directory, the GUI, CLI and MCP share one backend and one draft; runtime reports the backend PID and generation. Once every client has closed and confirmed operations have finished, the backend exits.\nA newer portable updates the program folder in place and returns PORTABLE_UPDATE_BLOCKED while the old version is still running. LEGACY_RUNTIME_ACTIVE and RUNTIME_INCOMPATIBLE work the same way: finish the operation, close the old version's windows and Agent sessions, then retry. SealSVN never ends old processes itself.\nEnvironment variables (clients sharing a backend must use the same values for the last two, or they get RUNTIME_INCOMPATIBLE):\n· SVN_TREE_WORKBENCH_STATE_DIR: use a separate state directory, which means a separate backend and draft.\n· SVN_TREE_WORKBENCH_READ_ONLY_ROOTS: protected roots, separated by semicolons; working copies inside them can only be viewed, from every client.\n· SVN_TREE_WORKBENCH_SVN: absolute path to svn.exe."
+    }
+  }
+}

@@ -1,0 +1,24 @@
+.qa/
+.claude/
+node_modules/
+.npm-cache/
+coverage/
+.vitest/
+test-results/
+playwright-report/
+*.log
+*.tmp
+*.bak
+*.orig
+*.rej
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+
+# Development docs stay local; only README / README.zh-CN / LICENSE are public.
+/docs/
+/AGENTS.md
+/svn-tree-workbench/README.md
+/svn-tree-workbench/docs/
+/svn-tree-workbench/ui/AGENTS.md
+/svn-tree-workbench/brand/sealsvn/README.md
