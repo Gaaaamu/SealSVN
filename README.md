@@ -1,7 +1,7 @@
 <div align="center">
   <img src="svn-tree-workbench/brand/sealsvn/ui/seal-512.png" alt="SealSVN" width="96" height="96" />
   <h1>SealSVN</h1>
-  <p><strong>Windows desktop SVN client. Review changes, pick exactly what to commit, and let AI agents help prepare commits while you stay in control.</strong></p>
+  <p><strong>Windows desktop SVN client. Review local changes, select the files to commit, and let AI agents assist with commit preparation, with every commit confirmed by the user.</strong></p>
   <p>
     <a href="https://github.com/Gaaaamu/SealSVN/releases/latest"><img src="https://img.shields.io/github/v/release/Gaaaamu/SealSVN?label=release" alt="Latest Release" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
@@ -14,7 +14,7 @@
   <img src=".github/assets/workbench-en-US.png" alt="SealSVN workbench: local changes in a tree, the Ready to commit area, and a saved commit message" width="900" />
 </p>
 
-SealSVN replaces Explorer right-click menus and throwaway commit dialogs with one desktop window. It handles large working copies (such as game projects with tens of thousands of assets) and works with any repository your `svn.exe` can reach.
+SealSVN replaces Explorer context menus and one-time commit dialogs with a dedicated desktop window. It is designed for large working copies, such as game projects with tens of thousands of assets, and works with any repository accessible to `svn.exe`.
 
 ## Quick Start
 
@@ -28,7 +28,7 @@ SealSVN replaces Explorer right-click menus and throwaway commit dialogs with on
 - Move files into **Ready to commit** and draft your commit message whenever you want. Both survive filter changes, view switches, and restarts.
 - Local changes show up before the remote check finishes. Large unversioned folders expand on demand, and long file lists stay smooth.
 - Register build, packaging, or data-export scripts per working copy and watch live output. Running Update never triggers them.
-- The same EXE doubles as a CLI and an MCP server. AI agents can read status, diffs, and logs, put files into **Ready to commit**, and draft messages, while commit, revert, delete, and script runs always wait for your confirmation in the UI.
+- The same executable also provides a CLI and an MCP server. AI agents can read status, diffs, and logs, add files to **Ready to commit**, and draft commit messages. Commit, revert, delete, and script execution always require confirmation in the application.
 - Switch between multiple working copies from the top bar. Checkout, Update, and Commit run in the background, with inline conflict choices in the result view.
 
 ---
@@ -37,7 +37,7 @@ SealSVN replaces Explorer right-click menus and throwaway commit dialogs with on
 
 - First launch asks once where to unpack the app (default: `%LOCALAPPDATA%\SealSVN\app`). Future launches run directly from there without leaving temp folders behind.
 - To update, run a newer `SealSVN-<version>-portable.exe`. It updates the same app directory in place.
-- To uninstall, run `Uninstall SealSVN.exe` inside the app directory. Your drafts and settings stay intact by default.
+- To uninstall, run `Uninstall SealSVN.exe` inside the app directory. Local drafts and settings are kept by default.
 
 > **Note:** Releases are currently unsigned, so Windows SmartScreen may show an "Unknown publisher" prompt on first launch.
 
@@ -56,17 +56,17 @@ SealSVN looks in this order:
 
 ### Installing or Repairing `svn.exe`
 
-- Already use TortoiseSVN? Its installer does not always enable `svn.exe` by default. Re-run the installer and check **Command line client tools**, or launch it through winget and tick that option in the wizard:
+- **TortoiseSVN users:** The default TortoiseSVN installation may not include `svn.exe`. Re-run the installer and select **Command line client tools**, or start the installer through winget and select the option in the wizard:
   ```powershell
   winget install --id TortoiseSVN.TortoiseSVN --exact --source winget --interactive --force
   ```
-- Prefer a standalone CLI without the Explorer shell extension? Grab [**SlikSVN**](https://sliksvn.com/download/) from its download page, or install via Scoop / Chocolatey:
+- **Standalone command-line client:** Download [**SlikSVN**](https://sliksvn.com/download/) from its official page, or install it with Scoop / Chocolatey:
   ```powershell
   scoop install sliksvn
   # or
   choco install sliksvn -y
   ```
-- Inside SealSVN, open **Help → About SealSVN** anytime to check the detected `svn.exe` version and path, or copy a matching install/repair command for your machine.
+- **Checking from SealSVN:** Open **Help → About SealSVN** to view the detected `svn.exe` version and path, or to copy an install or repair command suited to your system.
 
 ---
 
