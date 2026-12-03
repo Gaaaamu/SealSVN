@@ -22,6 +22,7 @@ import type {
   UiPreferenceKey,
   UiPreferenceValue,
   UiPreferences,
+  UpdateStatus,
   CredentialLeaseSummary,
   ConflictDocument,
   ConflictInventory,
@@ -368,6 +369,23 @@ export class ApiClient {
       method: "POST",
       body: JSON.stringify({ key, value }),
     });
+  }
+
+  updateStatus(): Promise<UpdateStatus> {
+    return this.request("/api/update-status");
+  }
+
+  /** `manual` always asks GitHub; otherwise a result from the last day is reused. */
+  checkForUpdate(manual: boolean): Promise<UpdateStatus> {
+    return this.request("/api/update-check", { method: "POST", body: JSON.stringify({ manual }) });
+  }
+
+  markUpdateSeen(): Promise<UpdateStatus> {
+    return this.request("/api/update-seen", { method: "POST", body: "{}" });
+  }
+
+  openReleasePage(): Promise<{ opened: boolean }> {
+    return this.request("/api/update-open", { method: "POST", body: "{}" });
   }
 
   diff(path: string, signal?: AbortSignal): Promise<FileDiff> {

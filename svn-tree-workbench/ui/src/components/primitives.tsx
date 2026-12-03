@@ -141,7 +141,13 @@ export interface ActionMenuItem {
   title?: string;
   tone?: "default" | "danger";
   separatorBefore?: boolean;
+  /** Shows a notice dot; the text is announced to assistive technology. */
+  indicator?: string;
   onSelect: () => void;
+}
+
+function NoticeDot({ label }: { label: string }) {
+  return <span class="notice-dot" role="img" aria-label={label} title={label} />;
 }
 
 export const ActionMenu = memo(function ActionMenu({
@@ -151,6 +157,7 @@ export const ActionMenu = memo(function ActionMenu({
   compact = false,
   iconOnly = false,
   align = "end",
+  indicator,
 }: {
   label: string;
   icon?: string;
@@ -158,6 +165,8 @@ export const ActionMenu = memo(function ActionMenu({
   compact?: boolean;
   iconOnly?: boolean;
   align?: "start" | "end";
+  /** Shows a notice dot on the trigger, e.g. when an item inside needs attention. */
+  indicator?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{ left: number; top: number; maxHeight: number }>();
@@ -274,6 +283,7 @@ export const ActionMenu = memo(function ActionMenu({
       >
         {icon ? <Icon name={icon} /> : null}
         <span class={iconOnly ? "sr-only" : ""}>{label}</span>
+        {indicator ? <NoticeDot label={indicator} /> : null}
         {!iconOnly ? <Icon name="chevron-down" /> : null}
       </button>
       {open ? createPortal(
@@ -301,6 +311,7 @@ export const ActionMenu = memo(function ActionMenu({
             >
               {item.showIcon ? <span class="action-menu__item-icon"><Icon name={item.icon} /></span> : null}
               <span class="action-menu__item-label">{item.label}</span>
+              {item.indicator ? <NoticeDot label={item.indicator} /> : null}
             </button>
           ))}
         </div>,

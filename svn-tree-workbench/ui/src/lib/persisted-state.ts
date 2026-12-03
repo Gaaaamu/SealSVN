@@ -4,6 +4,7 @@ export const DEFAULT_UI_PREFERENCES: Readonly<UiPreferences> = Object.freeze({
   workingCopyDiffVisible: false,
   revisionDiffVisible: false,
   locale: "zh-CN",
+  updateCheckEnabled: true,
 });
 
 export function normalizeUiPreferences(value: Partial<UiPreferences> | undefined): UiPreferences {
@@ -17,5 +18,8 @@ export function normalizeUiPreferences(value: Partial<UiPreferences> | undefined
     locale: value?.locale === "zh-CN" || value?.locale === "en-US"
       ? value.locale
       : DEFAULT_UI_PREFERENCES.locale,
+    updateCheckEnabled: typeof value?.updateCheckEnabled === "boolean"
+      ? value.updateCheckEnabled
+      : DEFAULT_UI_PREFERENCES.updateCheckEnabled,
   };
 }

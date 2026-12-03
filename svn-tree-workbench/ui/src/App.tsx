@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { useRuntimeLease } from "./hooks/useRuntimeLease";
+import { useUpdateCheck } from "./hooks/useUpdateCheck";
 import { ApiClient, describeApiError, isAuthRequired, readSessionToken, writeSessionToken } from "./api";
 import type {
   ConflictDocument,
@@ -494,6 +495,7 @@ export function App() {
         }
       });
   }, [api, showNotice, t]);
+  const updateCheck = useUpdateCheck(api, aboutOpen, preferences.updateCheckEnabled, updatePreference, t("shell.menu.updateAvailable"));
 
   const applyRefreshedStatus = useCallback((next: StatusSnapshot) => {
     setSnapshot(withoutConflictArtifacts(next));
@@ -1652,19 +1654,14 @@ export function App() {
     help: [
       { id: "cli-help", label: t("cliHelp.title"), icon: "terminal", showIcon: true, onSelect: () => setCliHelpOpen(true) },
       { id: "recovered-content", label: t("recovery.page.title"), icon: "history", showIcon: true, onSelect: recoveryTask.openOverview },
-      { id: "about", label: t("shell.menu.about", { productName: PRODUCT_DISPLAY_NAME }), icon: "info", showIcon: true, separatorBefore: true, onSelect: () => setAboutOpen(true) },
+      { id: "about", label: t("shell.menu.about", { productName: PRODUCT_DISPLAY_NAME }), icon: "info", showIcon: true, separatorBefore: true, indicator: updateCheck.notice, onSelect: () => setAboutOpen(true) },
       { id: "language-zh-CN", label: t("shell.menu.languageChinese"), icon: "globe", disabled: preferences.locale === "zh-CN", separatorBefore: true, onSelect: () => updatePreference("locale", "zh-CN") },
       { id: "language-en-US", label: t("shell.menu.languageEnglish"), icon: "globe", disabled: preferences.locale === "en-US", onSelect: () => updatePreference("locale", "en-US") },
     ],
   }), [
-    beginOperation,
-    cancelRepositoryCheck,
-    changesActionTargets,
-    checkRepository,
-    checkingRepository,
-    clearCredentials,
-    credentials.configured,
-    credentials.username,
+    beginOperation, cancelRepositoryCheck, changesActionTargets,
+    checkRepository, checkingRepository,
+    clearCredentials, credentials.configured, credentials.username,
     defaultUpdatePending,
     foregroundDialogOpen,
     navigateToView,
@@ -1675,7 +1672,7 @@ export function App() {
     requestCredentials,
     runDefaultUpdate,
     session.readOnly,
-    t, updatePreference, preferences.locale, api, showNotice,
+    t, updatePreference, preferences.locale, api, showNotice, updateCheck.notice,
     workingCopyReady,
   ]);
   return (
@@ -1686,7 +1683,7 @@ export function App() {
             <ActionMenu label={t("shell.menu.file")} items={menuItems.file} align="start" />
             <ActionMenu label={t("shell.menu.workingCopy")} items={menuItems.workingCopy} align="start" />
             <ActionMenu label={t("shell.menu.repository")} items={menuItems.repository} align="start" />
-            <ActionMenu label={t("shell.menu.help")} items={menuItems.help} align="start" />
+            <ActionMenu label={t("shell.menu.help")} items={menuItems.help} align="start" indicator={updateCheck.notice} />
           </nav>
           <strong class="app-brand"><img src={sealMarkUrl} alt="" />{PRODUCT_DISPLAY_NAME}</strong>
         </div>
@@ -1853,7 +1850,7 @@ export function App() {
           )
         ) : <CheckoutLauncher environment={svnEnvironment} refreshingEnvironment={svnEnvironmentState.refreshing} basePath={session.basePath} readOnly={session.readOnly} selecting={selectingExistingWorkingCopy} onRefreshEnvironment={() => void refreshSvnEnvironment()} onOpenExisting={() => void openExistingWorkingCopy()} onCheckout={() => beginOperation("checkout")} />}
       </section>
-      {aboutOpen ? <AboutPage environment={svnEnvironment} refreshing={svnEnvironmentState.refreshing} onRefresh={() => void refreshSvnEnvironment()} onClose={() => setAboutOpen(false)} /> : null}
+      {aboutOpen ? <AboutPage environment={svnEnvironment} refreshing={svnEnvironmentState.refreshing} onRefresh={() => void refreshSvnEnvironment()} update={updateCheck.about} onClose={() => setAboutOpen(false)} /> : null}
       {cliHelpOpen ? <CliHelpPage onClose={() => setCliHelpOpen(false)} /> : null}
       {recoveryTask.open ? <RecoveryPage api={api} onRestore={recoveryTask.openRestore} onClose={recoveryTask.closeOverview} /> : null}
       {taskDialogs}

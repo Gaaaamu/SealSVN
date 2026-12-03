@@ -13,6 +13,7 @@ describe("persisted UI state normalization", () => {
       workingCopyDiffVisible: false,
       revisionDiffVisible: false,
       locale: "zh-CN",
+      updateCheckEnabled: true,
     });
     expect(normalized).not.toBe(DEFAULT_UI_PREFERENCES);
   });
@@ -26,6 +27,7 @@ describe("persisted UI state normalization", () => {
       workingCopyDiffVisible: true,
       revisionDiffVisible: true,
       locale: "en-US",
+      updateCheckEnabled: true,
     });
     expect(normalizeUiPreferences({
       workingCopyDiffVisible: true,
@@ -33,6 +35,7 @@ describe("persisted UI state normalization", () => {
       workingCopyDiffVisible: true,
       revisionDiffVisible: false,
       locale: "zh-CN",
+      updateCheckEnabled: true,
     });
   });
 
@@ -53,6 +56,7 @@ describe("persisted UI state normalization", () => {
       workingCopyDiffVisible: true,
       revisionDiffVisible: false,
       locale: "zh-CN",
+      updateCheckEnabled: true,
     });
     expect(normalizeUiPreferences(null as unknown as undefined)).toEqual(DEFAULT_UI_PREFERENCES);
   });

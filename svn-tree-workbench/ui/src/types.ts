@@ -494,6 +494,18 @@ export interface UiPreferences {
   workingCopyDiffVisible: boolean;
   revisionDiffVisible: boolean;
   locale: "zh-CN" | "en-US";
+  updateCheckEnabled: boolean;
+}
+
+/** Release check result; mirrors server/src/update-check.ts. */
+export interface UpdateStatus {
+  currentVersion: string;
+  latestVersion?: string;
+  releaseUrl?: string;
+  available: boolean;
+  unseen: boolean;
+  checkedAt?: string;
+  failed: boolean;
 }
 
 export type UiPreferenceKey = keyof UiPreferences;

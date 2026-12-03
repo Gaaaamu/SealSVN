@@ -8,6 +8,8 @@ export interface UiPreferences {
   workingCopyDiffVisible: boolean;
   revisionDiffVisible: boolean;
   locale: Locale;
+  /** Check GitHub for a newer release when the workbench opens. */
+  updateCheckEnabled: boolean;
 }
 
 export type UiPreferenceKey = keyof UiPreferences;
@@ -17,12 +19,14 @@ export const DEFAULT_UI_PREFERENCES: Readonly<UiPreferences> = Object.freeze({
   workingCopyDiffVisible: false,
   revisionDiffVisible: false,
   locale: DEFAULT_LOCALE,
+  updateCheckEnabled: true,
 });
 
 const UI_PREFERENCE_KEYS = new Set<UiPreferenceKey>([
   "workingCopyDiffVisible",
   "revisionDiffVisible",
   "locale",
+  "updateCheckEnabled",
 ]);
 
 export function isUiPreferenceKey(value: unknown): value is UiPreferenceKey {
@@ -53,6 +57,10 @@ function parsePreferences(value: unknown): UiPreferences {
         ? candidate.revisionDiffVisible
         : DEFAULT_UI_PREFERENCES.revisionDiffVisible,
     locale: isLocale(candidate.locale) ? candidate.locale : DEFAULT_UI_PREFERENCES.locale,
+    updateCheckEnabled:
+      typeof candidate.updateCheckEnabled === "boolean"
+        ? candidate.updateCheckEnabled
+        : DEFAULT_UI_PREFERENCES.updateCheckEnabled,
   };
 }
 
@@ -92,14 +100,16 @@ export class UiPreferenceStore {
 
   private async readFromDisk(): Promise<UiPreferences> {
     const legacy = await this.readLegacyFile();
-    const [workingCopyDiffVisible, revisionDiffVisible] = await Promise.all([
+    const [workingCopyDiffVisible, revisionDiffVisible, updateCheckEnabled] = await Promise.all([
       this.readPreferenceFile("workingCopyDiffVisible"),
       this.readPreferenceFile("revisionDiffVisible"),
+      this.readPreferenceFile("updateCheckEnabled"),
     ]);
     return {
       workingCopyDiffVisible: workingCopyDiffVisible ?? legacy.workingCopyDiffVisible,
       revisionDiffVisible: revisionDiffVisible ?? legacy.revisionDiffVisible,
       locale: await this.readLocalePreferenceFile() ?? legacy.locale,
+      updateCheckEnabled: updateCheckEnabled ?? legacy.updateCheckEnabled,
     };
   }
 
@@ -112,7 +122,7 @@ export class UiPreferenceStore {
     }
   }
 
-  private async readPreferenceFile(key: "workingCopyDiffVisible" | "revisionDiffVisible"): Promise<boolean | undefined> {
+  private async readPreferenceFile(key: "workingCopyDiffVisible" | "revisionDiffVisible" | "updateCheckEnabled"): Promise<boolean | undefined> {
     try {
       const value = JSON.parse(await readFile(preferenceFilePath(this.filePath, key), "utf8")) as unknown;
       return typeof value === "boolean" ? value : undefined;

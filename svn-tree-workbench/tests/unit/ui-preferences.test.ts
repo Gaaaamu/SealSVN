@@ -21,16 +21,19 @@ describe("UI preference storage", () => {
     await first.set("workingCopyDiffVisible", true);
     await first.set("revisionDiffVisible", true);
     await first.set("locale", "en-US");
+    await first.set("updateCheckEnabled", false);
 
     const second = new UiPreferenceStore(filePath);
     expect(await second.read()).toEqual({
       workingCopyDiffVisible: true,
       revisionDiffVisible: true,
       locale: "en-US",
+      updateCheckEnabled: false,
     });
     expect((await readdir(path.dirname(filePath))).sort()).toEqual([
       "ui-preferences.locale.json",
       "ui-preferences.revisionDiffVisible.json",
+      "ui-preferences.updateCheckEnabled.json",
       "ui-preferences.workingCopyDiffVisible.json",
     ]);
   });
@@ -48,6 +51,7 @@ describe("UI preference storage", () => {
       workingCopyDiffVisible: true,
       revisionDiffVisible: false,
       locale: "zh-CN",
+      updateCheckEnabled: true,
     });
   });
 
@@ -65,6 +69,7 @@ describe("UI preference storage", () => {
       workingCopyDiffVisible: true,
       revisionDiffVisible: true,
       locale: "zh-CN",
+      updateCheckEnabled: true,
     });
   });
 
@@ -84,6 +89,7 @@ describe("UI preference storage", () => {
       workingCopyDiffVisible: true,
       revisionDiffVisible: true,
       locale: "zh-CN",
+      updateCheckEnabled: true,
     });
   });
 });

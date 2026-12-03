@@ -105,6 +105,7 @@ describe("read-only HTTP sessions", () => {
         workingCopyDiffVisible: false,
         revisionDiffVisible: false,
         locale: "zh-CN",
+        updateCheckEnabled: true,
       });
 
       const preferenceUpdate = await fetch(`${origin}/api/preferences`, {
@@ -121,6 +122,7 @@ describe("read-only HTTP sessions", () => {
         workingCopyDiffVisible: true,
         revisionDiffVisible: false,
         locale: "zh-CN",
+        updateCheckEnabled: true,
       });
 
       const forgedOriginUpdate = await fetch(`${origin}/api/preferences`, {
@@ -137,6 +139,7 @@ describe("read-only HTTP sessions", () => {
         workingCopyDiffVisible: true,
         revisionDiffVisible: false,
         locale: "zh-CN",
+        updateCheckEnabled: true,
       });
     } finally {
       await server.close();

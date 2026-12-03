@@ -11,6 +11,7 @@ const DEFAULTS: UiPreferences = {
   workingCopyDiffVisible: false,
   revisionDiffVisible: false,
   locale: "zh-CN",
+  updateCheckEnabled: true,
 };
 
 function published(publication: UiPreferencePublication): UiPreferences {
@@ -31,6 +32,7 @@ describe("UI preference transactions", () => {
       workingCopyDiffVisible: true,
       revisionDiffVisible: false,
       locale: "zh-CN",
+      updateCheckEnabled: true,
     }))).toEqual(DEFAULTS);
     expect(published(transactions.succeed(second!.ticket, DEFAULTS))).toEqual(DEFAULTS);
   });
@@ -56,19 +58,23 @@ describe("UI preference transactions", () => {
       workingCopyDiffVisible: true,
       revisionDiffVisible: false,
       locale: "zh-CN",
+      updateCheckEnabled: true,
     }))).toEqual({
       workingCopyDiffVisible: true,
       revisionDiffVisible: true,
       locale: "zh-CN",
+      updateCheckEnabled: true,
     });
     expect(published(transactions.succeed(revision!.ticket, {
       workingCopyDiffVisible: true,
       revisionDiffVisible: true,
       locale: "zh-CN",
+      updateCheckEnabled: true,
     }))).toEqual({
       workingCopyDiffVisible: true,
       revisionDiffVisible: true,
       locale: "zh-CN",
+      updateCheckEnabled: true,
     });
   });
 
@@ -84,6 +90,7 @@ describe("UI preference transactions", () => {
         workingCopyDiffVisible: false,
         revisionDiffVisible: true,
         locale: "zh-CN",
+        updateCheckEnabled: true,
       },
       reportError: true,
     });
@@ -91,10 +98,12 @@ describe("UI preference transactions", () => {
       workingCopyDiffVisible: false,
       revisionDiffVisible: true,
       locale: "zh-CN",
+      updateCheckEnabled: true,
     }))).toEqual({
       workingCopyDiffVisible: false,
       revisionDiffVisible: true,
       locale: "zh-CN",
+      updateCheckEnabled: true,
     });
   });
 
@@ -106,10 +115,12 @@ describe("UI preference transactions", () => {
       workingCopyDiffVisible: false,
       revisionDiffVisible: true,
       locale: "zh-CN",
+      updateCheckEnabled: true,
     }))).toEqual({
       workingCopyDiffVisible: false,
       revisionDiffVisible: true,
       locale: "zh-CN",
+      updateCheckEnabled: true,
     });
     expect(transactions.fail(pending!.ticket)).toEqual({
       publish: false,
@@ -127,6 +138,7 @@ describe("UI preference transactions", () => {
       workingCopyDiffVisible: true,
       revisionDiffVisible: false,
       locale: "zh-CN",
+      updateCheckEnabled: true,
     })).toEqual({ publish: false });
     expect(transactions.fail(pending!.ticket)).toEqual({
       publish: false,
@@ -136,6 +148,7 @@ describe("UI preference transactions", () => {
       workingCopyDiffVisible: true,
       revisionDiffVisible: true,
       locale: "zh-CN",
+      updateCheckEnabled: true,
     })).toEqual({ publish: false });
   });
 

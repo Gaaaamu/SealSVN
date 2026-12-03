@@ -66,3 +66,19 @@ describe("ContextMenu viewport lifecycle", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("ActionMenu notice dot", () => {
+  it("marks the trigger and the item that needs attention, and announces why", async () => {
+    const user = userEvent.setup();
+    renderWorkbench(() => <ActionMenu label="Help" indicator="New version available" items={[
+      { id: "guide", label: "Guide", icon: "terminal", onSelect: vi.fn() },
+      { id: "about", label: "About", icon: "info", indicator: "New version available", onSelect: vi.fn() },
+    ]} />, { api: {}, session: {} });
+
+    const trigger = screen.getByRole("button", { name: /Help/u });
+    expect(trigger.querySelectorAll(".notice-dot")).toHaveLength(1);
+    await user.click(trigger);
+    expect(screen.getByRole("menuitem", { name: /About/u }).querySelector(".notice-dot")?.getAttribute("aria-label")).toBe("New version available");
+    expect(screen.getByRole("menuitem", { name: "Guide" }).querySelector(".notice-dot")).toBeNull();
+  });
+});

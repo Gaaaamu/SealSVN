@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { version as appVersion } from "../../package.json";
 import { AboutPage } from "../src/components/AboutPage";
 import { setDocumentLocale } from "../src/i18n";
-import type { SvnEnvironment } from "../src/types";
+import type { SvnEnvironment, UpdateStatus } from "../src/types";
+import type { AboutUpdateProps } from "../src/components/AboutPage";
 import { renderWorkbench } from "./render-workbench";
 
 afterEach(() => setDocumentLocale("zh-CN"));
@@ -25,13 +26,53 @@ const TORTOISE_WITHOUT_CLI: SvnEnvironment = {
   packageManagers: ["winget", "scoop"],
 };
 
+const UP_TO_DATE: UpdateStatus = { currentVersion: appVersion, latestVersion: appVersion, available: false, unseen: false, checkedAt: "2026-12-04T00:00:00.000Z", failed: false };
+
+function update(overrides: Partial<AboutUpdateProps> = {}): AboutUpdateProps {
+  return { status: UP_TO_DATE, checking: false, automatic: true, openFailed: false, onCheck: vi.fn(), onOpenDownload: vi.fn(), onAutomaticChange: vi.fn(), ...overrides };
+}
+
+describe("AboutPage updates", () => {
+  it("states that the version is current and offers a manual check and the startup switch", async () => {
+    const user = userEvent.setup();
+    const props = update();
+    setDocumentLocale("zh-CN");
+    renderWorkbench(() => (
+      <AboutPage environment={READY_ENVIRONMENT} refreshing={false} onRefresh={vi.fn()} update={props} onClose={vi.fn()} />
+    ), { api: {}, session: {} });
+
+    const section = screen.getByRole("region", { name: "更新" });
+    expect(section.textContent).toContain("当前已是最新版本。");
+    expect(screen.queryByRole("button", { name: "打开下载页面" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "检查更新" }));
+    expect(props.onCheck).toHaveBeenCalledTimes(1);
+    const automatic = screen.getByRole("checkbox", { name: "启动时自动检查更新" }) as HTMLInputElement;
+    expect(automatic.checked).toBe(true);
+    await user.click(automatic);
+    expect(props.onAutomaticChange).toHaveBeenCalledWith(false);
+  });
+
+  it("names a newer version and opens its download page", async () => {
+    const user = userEvent.setup();
+    const props = update({ status: { ...UP_TO_DATE, latestVersion: "99.0.0", releaseUrl: "https://github.com/Gaaaamu/SealSVN/releases/tag/v99.0.0", available: true, unseen: true } });
+    setDocumentLocale("en-US");
+    renderWorkbench(() => (
+      <AboutPage environment={READY_ENVIRONMENT} refreshing={false} onRefresh={vi.fn()} update={props} onClose={vi.fn()} />
+    ), { api: {}, session: {} });
+
+    expect(screen.getByRole("region", { name: "Updates" }).textContent).toContain("Version 99.0.0 is available.");
+    await user.click(screen.getByRole("button", { name: "Open Download Page" }));
+    expect(props.onOpenDownload).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("AboutPage SVN environment", () => {
   it("leads with the SealSVN version and keeps a working svn.exe to one quiet line", async () => {
     const user = userEvent.setup();
     const onRefresh = vi.fn();
     setDocumentLocale("zh-CN");
     renderWorkbench(() => (
-      <AboutPage environment={READY_ENVIRONMENT} refreshing={false} onRefresh={onRefresh} onClose={vi.fn()} />
+      <AboutPage environment={READY_ENVIRONMENT} refreshing={false} onRefresh={onRefresh} update={update()} onClose={vi.fn()} />
     ), { api: {}, session: {} });
 
     expect(screen.getByRole("dialog", { name: "SealSVN" })).toBeTruthy();
@@ -50,7 +91,7 @@ describe("AboutPage SVN environment", () => {
   it("recommends the TortoiseSVN CLI only for an existing GUI-only install", () => {
     setDocumentLocale("zh-CN");
     renderWorkbench(() => (
-      <AboutPage environment={TORTOISE_WITHOUT_CLI} refreshing={false} onRefresh={vi.fn()} onClose={vi.fn()} />
+      <AboutPage environment={TORTOISE_WITHOUT_CLI} refreshing={false} onRefresh={vi.fn()} update={update()} onClose={vi.fn()} />
     ), { api: {}, session: {} });
 
     expect(screen.getByRole("heading", { name: "未找到 svn.exe" })).toBeTruthy();
@@ -65,7 +106,7 @@ describe("AboutPage SVN environment", () => {
     const onClose = vi.fn();
     setDocumentLocale("en-US");
     const rendered = renderWorkbench(() => (
-      <AboutPage environment={READY_ENVIRONMENT} refreshing={false} onRefresh={vi.fn()} onClose={onClose} />
+      <AboutPage environment={READY_ENVIRONMENT} refreshing={false} onRefresh={vi.fn()} update={update()} onClose={onClose} />
     ), { api: {}, session: {} });
 
     expect(screen.getByRole("dialog", { name: "SealSVN" })).toBeTruthy();
@@ -74,7 +115,7 @@ describe("AboutPage SVN environment", () => {
     await user.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledTimes(1);
 
-    rendered.rerender(<AboutPage environment={READY_ENVIRONMENT} refreshing={false} onRefresh={vi.fn()} onClose={onClose} />);
+    rendered.rerender(<AboutPage environment={READY_ENVIRONMENT} refreshing={false} onRefresh={vi.fn()} update={update()} onClose={onClose} />);
     await user.click(screen.getAllByRole("button", { name: "Close" }).at(-1)!);
     expect(onClose).toHaveBeenCalledTimes(2);
   });

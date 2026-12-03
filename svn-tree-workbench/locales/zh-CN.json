@@ -21,6 +21,7 @@
   },
   "shell": {
     "menu": {
+      "updateAvailable": "有新版本",
       "file": "文件", "workingCopy": "工作副本", "repository": "仓库", "help": "帮助",
       "checkoutWorkingCopy": "检出工作副本…", "refreshStatus": "刷新状态", "updateWorkingCopy": "更新工作副本", "updateWithOptions": "带选项更新…", "cleanupWorkingCopy": "清理工作副本…", "deletePaths": "删除路径…", "movePath": "移动路径…", "renamePath": "重命名路径…", "switchLocation": "切换 SVN 位置…", "revertLocalChanges": "还原本地变更…", "resolveConflicts": "解决冲突…", "openConflictEditor": "打开冲突编辑器", "showOperationProgress": "显示操作进度", "cancelRepositoryCheck": "取消仓库检查", "checkRepository": "检查仓库", "showIncomingChanges": "显示待更新变更", "browseRepository": "浏览仓库", "branchOrTag": "分支或标签…", "mergeRevisions": "合并修订…", "blame": "追溯…", "properties": "属性…", "patch": "补丁…", "lockFiles": "锁定文件…", "unlockFiles": "解锁文件…", "relocateRepositoryRoot": "重新定位仓库根…", "showRevisionLog": "显示修订日志", "replaceCredentials": "替换凭据（{{username}}）…", "setSessionCredentials": "设置会话凭据…", "clearSessionCredentials": "清除会话凭据…", "about": "关于 {{productName}}", "languageChinese": "语言：简体中文", "languageEnglish": "语言：English"
     },
@@ -31,6 +32,7 @@
     "openFailed": "无法打开工作台。"
   },
   "about": {
+    "update": { "title": "更新", "checking": "正在检查更新…", "upToDate": "当前已是最新版本。", "available": "新版本 {{version}} 已发布。", "failed": "无法检查更新，请检查网络连接后重试。", "notChecked": "尚未检查更新。", "checkNow": "检查更新", "download": "打开下载页面", "openFailed": "无法打开下载页面。", "automatic": "启动时自动检查更新" },
     "title": "{{productName}}",
     "sealAlt": "{{productName}} 海豹标志",
     "appVersion": "版本 {{version}}",

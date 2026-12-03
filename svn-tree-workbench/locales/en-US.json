@@ -21,6 +21,7 @@
   },
   "shell": {
     "menu": {
+      "updateAvailable": "New version available",
       "file": "File", "workingCopy": "Working Copy", "repository": "Repository", "help": "Help",
       "checkoutWorkingCopy": "Checkout Working Copy…", "refreshStatus": "Refresh Status", "updateWorkingCopy": "Update Working Copy", "updateWithOptions": "Update with Options…", "cleanupWorkingCopy": "Cleanup Working Copy…", "deletePaths": "Delete Paths…", "movePath": "Move Path…", "renamePath": "Rename Path…", "switchLocation": "SVN Switch Location…", "revertLocalChanges": "Revert Local Changes…", "resolveConflicts": "Resolve Conflicts…", "openConflictEditor": "Open Conflict Editor", "showOperationProgress": "Show Operation Progress", "cancelRepositoryCheck": "Cancel Repository Check", "checkRepository": "Check Repository", "showIncomingChanges": "Show Incoming Changes", "browseRepository": "Browse Repository", "branchOrTag": "Branch or Tag…", "mergeRevisions": "Merge Revisions…", "blame": "Blame…", "properties": "Properties…", "patch": "Patch…", "lockFiles": "Lock Files…", "unlockFiles": "Unlock Files…", "relocateRepositoryRoot": "Relocate Repository Root…", "showRevisionLog": "Show Revision Log", "replaceCredentials": "Replace Credentials ({{username}})…", "setSessionCredentials": "Set Session Credentials…", "clearSessionCredentials": "Clear Session Credentials…", "about": "About {{productName}}", "languageChinese": "Language: Simplified Chinese", "languageEnglish": "Language: English"
     },
@@ -31,6 +32,7 @@
     "openFailed": "Unable to open the workbench."
   },
   "about": {
+    "update": { "title": "Updates", "checking": "Checking for updates…", "upToDate": "This is the latest version.", "available": "Version {{version}} is available.", "failed": "Could not check for updates. Check your network connection and try again.", "notChecked": "Updates have not been checked yet.", "checkNow": "Check for Updates", "download": "Open Download Page", "openFailed": "Could not open the download page.", "automatic": "Check for updates automatically at startup" },
     "title": "{{productName}}",
     "sealAlt": "{{productName}} seal logo",
     "appVersion": "Version {{version}}",

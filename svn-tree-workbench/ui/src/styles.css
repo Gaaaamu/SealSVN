@@ -1326,6 +1326,18 @@ pre[tabindex]:focus-visible,
 .app-menubar .action-menu__trigger { height: var(--control-height-compact); padding-inline: 7px; font-size: var(--font-size-xs); -webkit-app-region: no-drag; }
 .app-menubar .action-menu__trigger > .codicon:last-child { display: none; }
 
+/* A quiet "needs attention" mark, e.g. a newer release behind Help → About. */
+.notice-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  display: inline-block;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+.action-menu__trigger .notice-dot { align-self: flex-start; margin-top: 3px; margin-left: -3px; }
+.action-menu__item .notice-dot { margin-left: var(--space-2); vertical-align: middle; }
+
 .action-menu__popover {
   position: fixed;
   z-index: 60;
@@ -2650,6 +2662,52 @@ pre[tabindex]:focus-visible,
   margin: var(--space-1) 0 0;
   color: var(--color-text-muted);
   font-family: var(--font-mono);
+}
+
+/* Release status: a muted line unless a newer version is waiting. */
+.about-update {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-3) var(--space-4) 0;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--font-size-caption);
+}
+
+.about-update__status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.about-update__status .codicon-pass-filled { color: var(--color-success); }
+.about-update__status .codicon-loading { animation: spin var(--spinner-animation-duration) linear infinite; }
+.about-update__status--available { color: var(--color-text-strong); }
+.about-update__status--available .codicon { color: var(--color-accent); }
+
+.about-update__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.about-update__error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-danger);
+}
+
+.about-update__automatic {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  cursor: pointer;
 }
 
 /* A working svn.exe is background information: one muted line, no card. */

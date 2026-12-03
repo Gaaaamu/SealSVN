@@ -43,6 +43,7 @@ import {
   type WorkbenchSession,
 } from "./session-manager.js";
 import { isUiPreferenceKey, isUiPreferenceValue, UiPreferenceStore } from "./ui-preferences.js";
+import { UpdateChecker } from "./update-check.js";
 import { ChangeFocusStore } from "./change-focus.js";
 import { resolvePathWithin } from "./path-security.js";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "./locale.js";
@@ -496,6 +497,7 @@ export class WorkbenchHttpServer {
     readonly commitPreparation = new CommitPreparationService(service),
     private readonly revealInExplorer = openInFileExplorer,
     private readonly changeFocus = new ChangeFocusStore(),
+    private readonly updates = new UpdateChecker(),
   ) {
     this.sessions = new SessionManager(service, (sessionId) => {
       this.credentials.clear(sessionId);
@@ -1474,6 +1476,20 @@ export class WorkbenchHttpServer {
       if (!isUiPreferenceKey(body.key)) throw new Error("UI preference key is invalid.");
       if (!isUiPreferenceValue(body.key, body.value)) throw new Error("UI preference value is invalid.");
       sendJson(response, 200, await this.preferences.set(body.key, body.value));
+    } else if (url.pathname === "/api/update-status" && method === "GET") {
+      sendJson(response, 200, await this.updates.status());
+    } else if (url.pathname === "/api/update-check" && method === "POST") {
+      const body = await readJsonBody(request);
+      requireOnlyBodyKeys(body, ["manual"], "Update check");
+      const manual = body.manual === true;
+      // Automatic checks honor the user's switch; a manual check always runs.
+      if (!manual && !(await this.preferences.read()).updateCheckEnabled) sendJson(response, 200, await this.updates.status());
+      else sendJson(response, 200, await this.updates.check(manual));
+    } else if (url.pathname === "/api/update-seen" && method === "POST") {
+      sendJson(response, 200, await this.updates.markSeen());
+    } else if (url.pathname === "/api/update-open" && method === "POST") {
+      await this.updates.openRelease();
+      sendJson(response, 200, { opened: true });
     } else if (url.pathname === "/api/commit-list" && method === "GET") {
       requireScope();
       sendJson(response, 200, await this.commitPreparation.list(session.info!));
