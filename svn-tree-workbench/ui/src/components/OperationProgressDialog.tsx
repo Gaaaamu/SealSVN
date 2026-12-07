@@ -1,6 +1,7 @@
 import type { JSX } from "preact";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { conflictResolutionLabel } from "../lib/conflict-resolution-labels";
+import { isObstructedUpdateAdd } from "../lib/conflict-routing";
 import { describeApiError } from "../api";
 import { findAdjacentDialogTabbableElement } from "../lib/focus-navigation";
 import type { OperationOutputRow } from "../lib/operation-output";
@@ -138,15 +139,7 @@ function quickResolveEligibility(
   if (readOnly) return { state: "unavailable", reason: t("operationProgress.readOnly") };
   if (resultState !== "complete") return { state: "unavailable", reason: t("operationProgress.scanIncomplete") };
   if (!target || target.stale) return { state: "unavailable", reason: t("operationProgress.stateStale") };
-  if (
-    document.aspects.length === 1
-    && document.aspects[0] === "tree"
-    && document.treeConflicts.length === 1
-    && document.treeConflicts[0]?.operation === "update"
-    && document.treeConflicts[0]?.action === "add"
-    && document.treeConflicts[0]?.reason === "unversioned"
-    && document.treeConflicts[0]?.kind === "dir"
-  ) {
+  if (isObstructedUpdateAdd(document)) {
     return { state: "available", mode: "merge-directories", markerHunks: 0 };
   }
   if (document.aspects.length !== 1 || document.aspects[0] !== "text") {

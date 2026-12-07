@@ -1,7 +1,7 @@
 import { relocatePreconditionHash } from "../operation-preconditions.js";
 import { toSvnPathArgument } from "../path-security.js";
 import { normalizeWriteRepositoryUrl, repositoryUrlsEqual } from "../repository-url.js";
-import type { OperationPreview, StatusSnapshot, WorkingCopyInfo } from "../types.js";
+import type { OperationPreview, WorkingCopyInfo } from "../types.js";
 import { parseRepositoryInfoXml } from "../xml.js";
 import type {
   OperationContext,
@@ -30,7 +30,7 @@ export async function previewRelocate(
   ctx: OperationContext,
   common: PreviewCommon,
   request: OperationRequestOf<"relocate">,
-  snapshot: StatusSnapshot,
+  info: WorkingCopyInfo,
   execution: SvnExecutionOptions,
 ): Promise<OperationPreview> {
   const fromRepositoryRoot = normalizeWriteRepositoryUrl(
@@ -41,7 +41,7 @@ export async function previewRelocate(
     request.toRepositoryRoot,
     "Relocate destination repository root",
   );
-  if (!repositoryUrlsEqual(fromRepositoryRoot, snapshot.info.repositoryRoot)) {
+  if (!repositoryUrlsEqual(fromRepositoryRoot, info.repositoryRoot)) {
     throw new Error("Relocate source must exactly match the current repository root.");
   }
   if (repositoryUrlsEqual(fromRepositoryRoot, toRepositoryRoot)) {
@@ -51,46 +51,46 @@ export async function previewRelocate(
     ["info", "--xml", "-r", "HEAD", "--non-interactive", "--", toSvnPathArgument(toRepositoryRoot)],
     singleInfoRunnerOptions(
       targetScopedExecution(quietExecution(execution), toRepositoryRoot),
-      { cwd: snapshot.info.scopePath, timeoutMs: 60_000 },
+      { cwd: info.scopePath, timeoutMs: 60_000 },
       true,
     ),
   );
   const remote = parseRepositoryInfoXml(remoteResult.stdout);
-  if (remote.repositoryUuid !== snapshot.info.repositoryUuid) {
+  if (remote.repositoryUuid !== info.repositoryUuid) {
     throw new Error("Relocate destination must identify the same SVN repository UUID.");
   }
   if (!repositoryUrlsEqual(remote.repositoryRoot, toRepositoryRoot)) {
     throw new Error("Relocate destination must identify the repository root, not a child URL.");
   }
   const localFingerprint = await localStructureFingerprint(ctx,
-    snapshot.info,
-    [snapshot.info.workingCopyRoot],
+    info,
+    [info.workingCopyRoot],
     quietExecution(execution),
   );
   const stored: StoredOperationPreview = {
     ...common,
     kind: "relocate",
-    scopePath: snapshot.info.scopePath,
-    repositoryUuid: snapshot.info.repositoryUuid,
+    scopePath: info.scopePath,
+    repositoryUuid: info.repositoryUuid,
     targetRepositoryRoot: remote.repositoryRoot,
     request: {
       kind: "relocate",
-      fromRepositoryRoot: snapshot.info.repositoryRoot,
+      fromRepositoryRoot: info.repositoryRoot,
       toRepositoryRoot: remote.repositoryRoot,
     },
     preconditionHash: relocatePreconditionHash({
-      info: snapshot.info,
+      info,
       targetRoot: remote.repositoryRoot,
       targetUuid: remote.repositoryUuid,
       localFingerprint,
     }),
     title: "Confirm SVN Relocate",
     description: "Rewrites repository-root URLs for the actual working-copy root without moving local files.",
-    paths: [snapshot.info.workingCopyRoot],
+    paths: [info.workingCopyRoot],
     details: [
-      { label: "From", value: snapshot.info.repositoryRoot },
+      { label: "From", value: info.repositoryRoot },
       { label: "To", value: remote.repositoryRoot },
-      { label: "Working Copy Root", value: snapshot.info.workingCopyRoot },
+      { label: "Working Copy Root", value: info.workingCopyRoot },
     ],
     warnings: [
       "Relocate is only valid when both URLs identify the same repository UUID.",

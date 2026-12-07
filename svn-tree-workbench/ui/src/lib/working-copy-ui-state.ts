@@ -97,6 +97,17 @@ export interface GlobalLayoutState {
   changesSplitRatio: number;
   /** Which side of a conflict block comes first when both are accepted. */
   conflictJoinOrder: ResultJoinOrder;
+  /** Width in pixels of the Conflict Editor's path column. */
+  conflictPathsWidth: number;
+}
+
+export const CONFLICT_PATHS_MIN_WIDTH = 180;
+export const CONFLICT_PATHS_MAX_WIDTH = 900;
+export const CONFLICT_PATHS_DEFAULT_WIDTH = 300;
+
+export function clampConflictPathsWidth(width: number): number {
+  if (!Number.isFinite(width)) return CONFLICT_PATHS_DEFAULT_WIDTH;
+  return Math.round(Math.min(CONFLICT_PATHS_MAX_WIDTH, Math.max(CONFLICT_PATHS_MIN_WIDTH, width)));
 }
 
 export const DEFAULT_GLOBAL_LAYOUT_STATE: Readonly<GlobalLayoutState> = Object.freeze({
@@ -106,6 +117,7 @@ export const DEFAULT_GLOBAL_LAYOUT_STATE: Readonly<GlobalLayoutState> = Object.f
   commitComposerHeight: COMMIT_COMPOSER_DEFAULT_HEIGHT,
   changesSplitRatio: CHANGES_SPLIT_DEFAULT_RATIO,
   conflictJoinOrder: "mine-first",
+  conflictPathsWidth: CONFLICT_PATHS_DEFAULT_WIDTH,
 });
 
 function record(value: unknown): Record<string, unknown> | undefined {
@@ -395,6 +407,11 @@ function normalizeGlobalLayoutState(value: unknown): GlobalLayoutState {
       source?.conflictJoinOrder,
       RESULT_JOIN_ORDERS,
       DEFAULT_GLOBAL_LAYOUT_STATE.conflictJoinOrder,
+    ),
+    conflictPathsWidth: clampConflictPathsWidth(
+      typeof source?.conflictPathsWidth === "number"
+        ? source.conflictPathsWidth
+        : DEFAULT_GLOBAL_LAYOUT_STATE.conflictPathsWidth,
     ),
   };
 }

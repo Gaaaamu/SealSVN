@@ -189,6 +189,22 @@ export function parseStatusPathKindsXml(xml: string, info: WorkingCopyInfo): Map
   return kinds;
 }
 
+/**
+ * Absolute paths of the file nodes in `svn info --xml` output, read against
+ * the directory the command ran in when SVN prints them relative.
+ */
+export function parseInfoFilePathsXml(xml: string, cwd: string): string[] {
+  assertStatusXmlWithinLimits(xml, "SVN info file-path XML");
+  const document = parser.parse(xml) as Record<string, any>;
+  const files: string[] = [];
+  for (const entry of asArray(document.info?.entry)) {
+    const rawPath = textValue(entry?.path);
+    if (!rawPath || String(entry?.kind ?? "") !== "file") continue;
+    files.push(path.isAbsolute(rawPath) ? path.resolve(rawPath) : path.resolve(cwd, rawPath));
+  }
+  return files;
+}
+
 const CONFLICT_ARTIFACT_ELEMENTS = ["prev-base-file", "prev-wc-file", "cur-base-file", "prop-file"] as const;
 
 /**
@@ -318,7 +334,17 @@ export async function parseStatusXml(xml: string, info: WorkingCopyInfo): Promis
   assertStatusXmlWithinLimits(xml);
   const document = parser.parse(xml) as Record<string, any>;
   const targets = asArray(document.status?.target);
-  const rawEntries = targets.flatMap((target) => asArray(target?.entry));
+  // SVN writes `moved-from`/`moved-to` relative to the target the entry was
+  // reported under (absolute only for a working-copy root target), so each
+  // entry keeps its target as the anchor for those paths.
+  const anchors = new Map<any, string>();
+  const rawEntries = targets.flatMap((target) => {
+    const anchor = resolveStatusPath(textValue(target?.path) || info.scopePath, info);
+    return asArray(target?.entry).map((entry) => {
+      if (entry && typeof entry === "object") anchors.set(entry, anchor);
+      return entry;
+    });
+  });
   const changedEntries = rawEntries.filter((entry) => {
     const wcStatus = entry?.["wc-status"];
     if (!wcStatus) return false;
@@ -347,6 +373,8 @@ export async function parseStatusXml(xml: string, info: WorkingCopyInfo): Promis
           : rawItemStatus;
       const revision = wcStatus.revision === undefined ? undefined : numericValue(wcStatus.revision);
       const lock = lockValue(wcStatus.lock ?? entry?.["repos-status"]?.lock);
+      const anchor = anchors.get(entry) ?? info.scopePath;
+      const movedPath = (raw: string) => toRelativeDisplayPath(info.scopePath, path.resolve(anchor, raw));
       return {
         path: relativePath,
         absolutePath,
@@ -359,12 +387,8 @@ export async function parseStatusXml(xml: string, info: WorkingCopyInfo): Promis
         isDirectory: details.isDirectory,
         treeConflicted,
         ...(String(wcStatus.copied ?? "false") === "true" ? { copied: true } : {}),
-        ...(textValue(wcStatus["moved-from"])
-          ? { movedFrom: toRelativeDisplayPath(info.scopePath, resolveStatusPath(textValue(wcStatus["moved-from"]), info)) }
-          : {}),
-        ...(textValue(wcStatus["moved-to"])
-          ? { movedTo: toRelativeDisplayPath(info.scopePath, resolveStatusPath(textValue(wcStatus["moved-to"]), info)) }
-          : {}),
+        ...(textValue(wcStatus["moved-from"]) ? { movedFrom: movedPath(textValue(wcStatus["moved-from"])) } : {}),
+        ...(textValue(wcStatus["moved-to"]) ? { movedTo: movedPath(textValue(wcStatus["moved-to"])) } : {}),
         ...(lock ? { lock } : {}),
         ...(details.size === undefined ? {} : { size: details.size }),
       };

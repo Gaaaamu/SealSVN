@@ -349,6 +349,7 @@ describe("working-copy UI state", () => {
       commitComposerHeight: 196,
       changesSplitRatio: 0.5,
       conflictJoinOrder: "mine-first",
+      conflictPathsWidth: 300,
     });
 
     updateGlobalLayoutState(storage, {
@@ -365,6 +366,7 @@ describe("working-copy UI state", () => {
       commitComposerHeight: 196,
       changesSplitRatio: 0.5,
       conflictJoinOrder: "mine-first",
+      conflictPathsWidth: 300,
     });
 
     updateGlobalLayoutState(storage, { stagedViewMode: "tree" });
@@ -376,6 +378,11 @@ describe("working-copy UI state", () => {
     expect(readGlobalLayoutState(storage).changesSplitRatio).toBe(0.85);
     updateGlobalLayoutState(storage, { changesSplitRatio: 0.01 });
     expect(readGlobalLayoutState(storage).changesSplitRatio).toBe(0.15);
+
+    updateGlobalLayoutState(storage, { conflictPathsWidth: 5000 });
+    expect(readGlobalLayoutState(storage).conflictPathsWidth).toBe(900);
+    updateGlobalLayoutState(storage, { conflictPathsWidth: 20 });
+    expect(readGlobalLayoutState(storage).conflictPathsWidth).toBe(180);
   });
 
   it("reads a version 1 global layout tolerantly and re-persists without retired keys", () => {
@@ -398,6 +405,7 @@ describe("working-copy UI state", () => {
       commitComposerHeight: 200,
       changesSplitRatio: 0.5,
       conflictJoinOrder: "mine-first",
+      conflictPathsWidth: 300,
     });
 
     updateGlobalLayoutState(storage, { commitComposerHeight: 220 });

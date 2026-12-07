@@ -4124,7 +4124,7 @@ pre[tabindex]:focus-visible,
 }
 
 .conflict-paths {
-  width: min(24%, 260px);
+  max-width: calc(100% - 360px);
   min-width: 180px;
   min-height: 0;
   flex: 0 0 auto;
@@ -4167,7 +4167,7 @@ pre[tabindex]:focus-visible,
 
 .conflict-path {
   width: 100%;
-  min-height: 30px;
+  min-height: 38px;
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr);
   align-items: center;
@@ -4182,7 +4182,29 @@ pre[tabindex]:focus-visible,
 }
 
 .conflict-path > .codicon { color: var(--color-danger); }
-.conflict-path > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conflict-path__text { min-width: 0; display: grid; line-height: 1.3; }
+.conflict-path__name,
+.conflict-path__folder { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conflict-path__folder { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+
+/* The path column's right border doubles as its drag handle. */
+.split-handle--conflict-paths {
+  flex: 0 0 var(--split-handle-size);
+  margin-left: calc(-1 * var(--split-handle-size));
+  cursor: col-resize;
+}
+
+.split-handle--conflict-paths::after {
+  content: "";
+  position: absolute;
+  inset: 0 -3px;
+}
+
+.split-handle--conflict-paths:hover,
+.split-handle--conflict-paths:active,
+.split-handle--conflict-paths:focus-visible {
+  background: var(--color-accent);
+}
 .conflict-path:hover { background: var(--color-hover); }
 .conflict-path--active { background: var(--color-selected-strong); color: var(--color-text-strong); }
 .conflict-path--stale:not(.conflict-path--active) { color: var(--color-warning); opacity: 0.78; }
@@ -4931,7 +4953,8 @@ pre[tabindex]:focus-visible,
   .operation-progress__result-summary .button { align-self: stretch; }
   .operation-progress__resolve-detail { grid-template-columns: 1fr; gap: 1px; }
   .conflict-layout { flex-direction: column; }
-  .conflict-paths { width: 100%; min-width: 0; height: 80px; flex: 0 0 80px; border-right: 0; border-bottom: 1px solid var(--color-border); }
+  .split-handle--conflict-paths { display: none; }
+  .conflict-paths { width: 100% !important; max-width: none; min-width: 0; height: 80px; flex: 0 0 80px; border-right: 0; border-bottom: 1px solid var(--color-border); }
   .conflict-paths > header { min-height: 30px; }
   .conflict-paths__list { display: flex; overflow-x: auto; }
   .conflict-path { width: auto; min-width: 150px; }

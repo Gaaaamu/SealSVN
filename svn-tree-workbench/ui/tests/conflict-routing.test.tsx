@@ -34,18 +34,22 @@ describe("routeConflict", () => {
     expect(routing.reasonKey).toBe("conflict.route.propertyReason");
   });
 
-  it("describes a tree conflict and offers the directory merge only for the one shape it supports", () => {
-    const supported = routeConflict(doc({
-      classification: "tree",
-      aspects: ["tree"],
-      editable: false,
-      treeConflicts: [{ operation: "update", action: "add", reason: "unversioned", kind: "dir" }],
-    }));
-    expect(supported.route).toBe("tree");
-    expect(supported.mergeEditor).toBe(false);
-    expect(supported.options.map((option) => option.choice)).toEqual(["merge-directories", "working"]);
+  it("offers only take-incoming when Update was blocked by an unversioned local file or directory", () => {
+    for (const kind of ["dir", "file"]) {
+      const obstructed = routeConflict(doc({
+        classification: "tree",
+        aspects: ["tree"],
+        editable: false,
+        treeConflicts: [{ operation: "update", action: "add", reason: "unversioned", kind }],
+      }));
+      expect(obstructed.route).toBe("tree");
+      expect(obstructed.mergeEditor).toBe(false);
+      expect(obstructed.reasonKey).toBe("conflict.route.obstructedReason");
+      // Keeping the current tree state would leave the incoming item scheduled for deletion.
+      expect(obstructed.options.map((option) => option.choice)).toEqual(["merge-directories"]);
+    }
 
-    // A second tree conflict on the same path has no single directory to merge.
+    // A second tree conflict on the same path is not that shape.
     const unsupported = routeConflict(doc({
       classification: "tree",
       aspects: ["tree"],
@@ -55,8 +59,8 @@ describe("routeConflict", () => {
     expect(unsupported.options.map((option) => option.choice)).toEqual(["working"]);
   });
 
-  it("keeps unsupported tree shapes and combined conflicts on working-state resolution", () => {
-    for (const treeConflicts of [[{ operation: "merge", action: "delete", kind: "dir" }], [{ operation: "update", action: "add", reason: "unversioned", kind: "file" }]]) {
+  it("keeps other tree shapes and combined conflicts on working-state resolution", () => {
+    for (const treeConflicts of [[{ operation: "merge", action: "delete", kind: "dir" }], [{ operation: "update", action: "edit", reason: "deleted", kind: "file" }]]) {
       expect(routeConflict(doc({ classification: "tree", aspects: ["tree"], editable: false, treeConflicts })).options.map((option) => option.choice)).toEqual(["working"]);
     }
     expect(routeConflict(doc({ classification: "combined", aspects: ["text", "property"], editable: false })).options.map((option) => option.choice)).toEqual(["working"]);

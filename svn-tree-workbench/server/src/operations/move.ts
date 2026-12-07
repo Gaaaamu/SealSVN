@@ -5,7 +5,7 @@ import path from "node:path";
 import { movePreconditionHash } from "../operation-preconditions.js";
 import { isNativePathInside, resolvePathWithin, toRelativeDisplayPath, toSvnPathArgument } from "../path-security.js";
 import type { RunSvnOptions } from "../svn-runner.js";
-import type { OperationPreview, OperationRequest, StatusSnapshot, WorkingCopyInfo } from "../types.js";
+import type { OperationPreview, OperationRequest, WorkingCopyInfo } from "../types.js";
 import type {
   OperationContext,
   OperationRequestOf,
@@ -38,13 +38,13 @@ export async function previewMove(
   ctx: OperationContext,
   common: PreviewCommon,
   request: OperationRequestOf<"move" | "rename">,
-  snapshot: StatusSnapshot,
+  info: WorkingCopyInfo,
   execution: SvnExecutionOptions,
 ): Promise<OperationPreview> {
   if (path.isAbsolute(request.source)) throw new Error("Move source must be relative to the active scope.");
   const source = cleanRelativePaths([request.source])[0]!;
-  const sourcePath = await resolvePathWithin(source, snapshot.info.scopePath, snapshot.info.workingCopyRoot);
-  if (nativePathsEqual(sourcePath, snapshot.info.scopePath) || nativePathsEqual(sourcePath, snapshot.info.workingCopyRoot)) {
+  const sourcePath = await resolvePathWithin(source, info.scopePath, info.workingCopyRoot);
+  if (nativePathsEqual(sourcePath, info.scopePath) || nativePathsEqual(sourcePath, info.workingCopyRoot)) {
     throw new Error("Move cannot target the active scope or working-copy root.");
   }
   let destination: string;
@@ -59,7 +59,7 @@ export async function previewMove(
     if (path.isAbsolute(request.destination)) throw new Error("Move destination must be relative to the active scope.");
     destination = cleanRelativePaths([request.destination])[0]!;
   }
-  const destinationPath = await resolvePathWithin(destination, snapshot.info.scopePath, snapshot.info.workingCopyRoot);
+  const destinationPath = await resolvePathWithin(destination, info.scopePath, info.workingCopyRoot);
   const caseOnlyRename = request.kind === "rename" && isWindowsCaseOnlyPathChange(sourcePath, destinationPath);
   if (nativePathsEqual(sourcePath, destinationPath) && !caseOnlyRename) {
     throw new Error("Move source and destination must be different.");
@@ -71,17 +71,17 @@ export async function previewMove(
   const caseRenameIntermediatePath = caseOnlyRename
     ? path.join(path.dirname(sourcePath), `.svn-tree-workbench-case-rename-${randomUUID()}.tmp`)
     : undefined;
-  ctx.assertWriteAllowed(snapshot.info, [
+  ctx.assertWriteAllowed(info, [
     sourcePath,
     destinationPath,
     ...(caseRenameIntermediatePath ? [caseRenameIntermediatePath] : []),
   ]);
-  const sourceFingerprint = await localStructureFingerprint(ctx, snapshot.info, [sourcePath], quietExecution(execution));
+  const sourceFingerprint = await localStructureFingerprint(ctx, info, [sourcePath], quietExecution(execution));
   const destinationState = caseOnlyRename
-    ? await caseOnlyRenameDestinationState(ctx, snapshot.info, sourcePath, destinationPath, quietExecution(execution))
-    : await moveDestinationState(ctx, snapshot.info, destinationPath, quietExecution(execution));
+    ? await caseOnlyRenameDestinationState(ctx, info, sourcePath, destinationPath, quietExecution(execution))
+    : await moveDestinationState(ctx, info, destinationPath, quietExecution(execution));
   const intermediateState = caseRenameIntermediatePath
-    ? await moveDestinationState(ctx, snapshot.info, caseRenameIntermediatePath, quietExecution(execution))
+    ? await moveDestinationState(ctx, info, caseRenameIntermediatePath, quietExecution(execution))
     : undefined;
   const normalizedRequest: OperationRequest = request.kind === "rename"
     ? { kind: "rename", source, name: request.name }
@@ -89,12 +89,12 @@ export async function previewMove(
   const stored: StoredOperationPreview = {
     ...common,
     kind: request.kind,
-    scopePath: snapshot.info.scopePath,
+    scopePath: info.scopePath,
     request: normalizedRequest,
     destinationPath,
     ...(caseRenameIntermediatePath ? { caseRenameIntermediatePath } : {}),
     preconditionHash: movePreconditionHash({
-      info: snapshot.info,
+      info,
       sourceFingerprint,
       destinationState,
       intermediateState,
@@ -108,7 +108,7 @@ export async function previewMove(
       { label: "Source", value: source },
       { label: "Destination", value: destination },
       ...(caseRenameIntermediatePath
-        ? [{ label: "Temporary intermediate", value: toRelativeDisplayPath(snapshot.info.scopePath, caseRenameIntermediatePath) }]
+        ? [{ label: "Temporary intermediate", value: toRelativeDisplayPath(info.scopePath, caseRenameIntermediatePath) }]
         : []),
     ],
     warnings: caseRenameIntermediatePath

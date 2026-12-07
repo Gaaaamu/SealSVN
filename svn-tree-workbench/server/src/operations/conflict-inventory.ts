@@ -7,7 +7,7 @@ import {
   type ConflictDocumentSnapshot,
 } from "../conflicts.js";
 import { resolvePathWithin, toRelativeDisplayPath, toSvnPathArgument } from "../path-security.js";
-import { runLocalStatusScan } from "../local-status-scan.js";
+import { runLocalStatusScan, runTargetedStatusScan } from "../local-status-scan.js";
 import { repositoryUrlsEqual } from "../repository-url.js";
 import { MAX_SINGLE_INFO_COMMAND_OUTPUT_BYTES, MAX_STATUS_COMMAND_OUTPUT_BYTES } from "../status-limits.js";
 import type { RunSvnOptions } from "../svn-runner.js";
@@ -223,6 +223,93 @@ export async function scanConflictInventory(
   };
 }
 
+/**
+ * The conflict inventory of exact paths only, for a caller that inspects or
+ * resolves those paths: it reads their status instead of scanning every file
+ * of every owner, which on a large working copy is what made checking or
+ * resolving one conflict take as long as opening the whole copy.
+ *
+ * Only paths of the primary working copy are read this way. When any path
+ * lies in an external or a nested checkout, or SVN cannot answer the narrow
+ * read, the full inventory answers instead, because only that scan
+ * establishes which verified owner a path belongs to.
+ *
+ * `targets` holds the requested paths SVN reports as conflicted, and nothing
+ * else; a requested path missing from it is definitely not conflicted.
+ */
+export async function locateConflictTargets(
+  ctx: OperationContext,
+  scopeReference: string,
+  references: readonly string[],
+  execution: SvnExecutionOptions = {},
+  expectedIdentity?: RepositorySessionIdentity,
+): Promise<InternalConflictInventory> {
+  const primaryInfo = await ctx.info(scopeReference, execution.signal);
+  ctx.assertRepositorySessionIdentity(primaryInfo, expectedIdentity);
+  const located = await locatePrimaryConflictTargets(ctx, primaryInfo, references, execution);
+  if (!located) return ctx.scanConflictInventory(scopeReference, execution, expectedIdentity);
+  return {
+    primaryInfo,
+    inventory: {
+      generatedAt: new Date().toISOString(),
+      state: "complete",
+      conflicts: located.map(({ target }) => ({ ...target, owner: { ...target.owner } })),
+      issues: [],
+    },
+    targets: located,
+  };
+}
+
+async function locatePrimaryConflictTargets(
+  ctx: OperationContext,
+  primaryInfo: WorkingCopyInfo,
+  references: readonly string[],
+  execution: SvnExecutionOptions,
+): Promise<InternalConflictTarget[] | undefined> {
+  let absolutePaths: string[];
+  try {
+    absolutePaths = await Promise.all(references.map((reference) =>
+      resolvePathWithin(reference, primaryInfo.scopePath, primaryInfo.workingCopyRoot)));
+  } catch (error) {
+    if (execution.signal?.aborted) throw error;
+    return undefined;
+  }
+  const outputs = await runTargetedStatusScan(ctx.runner, primaryInfo, absolutePaths, {
+    depth: "empty",
+    ...(execution.signal ? { signal: execution.signal } : {}),
+  });
+  if (!outputs) return undefined;
+  const entries = outputs.flatMap((output) => parseConflictStatusXml(output, primaryInfo));
+  const owner: ConflictOwner = {
+    kind: "working-copy",
+    path: ".",
+    scopePath: primaryInfo.scopePath,
+    workingCopyRoot: primaryInfo.workingCopyRoot,
+  };
+  const targets: InternalConflictTarget[] = [];
+  const targetKeys = new Set<string>();
+  for (const absolutePath of absolutePaths) {
+    const key = nativePathKey(absolutePath);
+    if (targetKeys.has(key)) continue;
+    const entry = entries.find((candidate) => nativePathsEqual(candidate.absolutePath, absolutePath));
+    if (!entry) continue;
+    targetKeys.add(key);
+    targets.push({
+      target: {
+        path: toRelativeDisplayPath(primaryInfo.scopePath, absolutePath),
+        itemStatus: entry.itemStatus,
+        propertyStatus: entry.propertyStatus,
+        treeConflicted: entry.treeConflicted,
+        owner: { ...owner },
+      },
+      absolutePath,
+      ownerInfo: { ...primaryInfo },
+    });
+  }
+  targets.sort((left, right) => compareCaseInsensitiveText(left.target.path, right.target.path));
+  return targets;
+}
+
 export async function conflictSnapshot(
   ctx: OperationContext,
   scopeReference: string,
@@ -236,8 +323,9 @@ export async function conflictSnapshot(
   snapshot: ConflictDocumentSnapshot;
   document: ConflictDocument;
 }> {
-  const scan = await ctx.scanConflictInventory(
+  const scan = await ctx.locateConflictTargets(
     scopeReference,
+    [fileReference],
     quietExecution(execution),
     expectedIdentity,
   );

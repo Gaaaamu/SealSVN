@@ -36,7 +36,7 @@ import {
   MAX_EXPANDED_STATUS_ITEMS,
   MAX_STATUS_RESULT_ITEMS,
 } from "./status-limits.js";
-import { invalidateLocalStatusScans, runLocalStatusScan } from "./local-status-scan.js";
+import { invalidateLocalStatusScans, runLocalStatusScan, runTargetedStatusScan } from "./local-status-scan.js";
 import {
   canonicalOperationPresentation,
   createOperationPresentation,
@@ -149,6 +149,7 @@ import {
   conflictTargetStateToken,
   MAX_CONFLICT_TARGETS,
   ownerStillReportsConflict,
+  locateConflictTargets,
   scanConflictInventory,
 } from "./operations/conflict-inventory.js";
 import { executeConflictEdit, previewConflictEdit } from "./operations/conflict-edit.js";
@@ -224,6 +225,14 @@ export interface StatusOptions {
    * Changes view passes this; operations and Agent tools see the full status.
    */
   unfollowedPaths?: readonly string[];
+  /**
+   * Scope-relative paths the caller reads, and nothing else: only these, their
+   * subtrees and their ancestors are scanned instead of the whole scope. Items
+   * outside them may be missing from the snapshot.
+   */
+  targets?: readonly string[];
+  /** How deep each of `targets` is read; omitted, its whole subtree. */
+  targetDepth?: "empty" | "immediates";
 }
 
 /** Lets a caller see parts of a Refresh before the whole overview is ready. */
@@ -310,6 +319,7 @@ export class SvnService {
       },
       runPathOperation: (...args) => this.runPathOperation(...args),
       scanConflictInventory: (...args) => this.scanConflictInventory(...args),
+      locateConflictTargets: (...args) => this.locateConflictTargets(...args),
       conflictTargetStateToken: (...args) => this.conflictTargetStateToken(...args),
       ownerStillReportsConflict: (...args) => this.ownerStillReportsConflict(...args),
       discoverCheckedOutExternals: (...args) => this.discoverCheckedOutExternals(...args),
@@ -543,10 +553,13 @@ export class SvnService {
     execution: SvnExecutionOptions = {},
     knownInfo?: WorkingCopyInfo,
   ): Promise<LocalPathListing> {
+    // One level is listed, so the folder is read at depth immediates instead
+    // of scanning the whole scope.
     const snapshot = await this.status(
       scopePath,
       quietExecution(execution),
       knownInfo === undefined ? undefined : repositorySessionIdentity(knownInfo),
+      { targets: [relativePath.trim() || "."], targetDepth: "immediates" },
     );
     const unversionedPaths = new Set<string>();
     const changedPaths = new Set<string>();
@@ -792,11 +805,16 @@ export class SvnService {
     const execution = normalizeExecution(executionInput);
     const info = await this.info(scopeReference, execution.signal);
     this.assertRepositorySessionIdentity(info, expectedIdentity);
-    const result = await runLocalStatusScan(this.runner, info.scopePath, {
-      cwd: info.scopePath,
-      ...(execution.signal ? { signal: execution.signal } : {}),
-    });
-    let snapshot = await parseStatusXml(result.stdout, info);
+    let snapshot = options.targets
+      ? await this.targetedStatusSnapshot(info, options.targets, options.targetDepth, execution)
+      : undefined;
+    if (!snapshot) {
+      const result = await runLocalStatusScan(this.runner, info.scopePath, {
+        cwd: info.scopePath,
+        ...(execution.signal ? { signal: execution.signal } : {}),
+      });
+      snapshot = await parseStatusXml(result.stdout, info);
+    }
     const unresolvedKinds = snapshot.items
       .filter((item) => item.isVersioned && !item.isDirectory && ["deleted", "missing", "conflicted"].includes(item.itemStatus))
       .map((item) => item.absolutePath);
@@ -829,6 +847,39 @@ export class SvnService {
     const isUnfollowed = unfollowedPredicate(options.unfollowedPaths);
     snapshot = withoutUnfollowed(snapshot, isUnfollowed);
     return options.expandUnversioned === false ? snapshot : this.expandUnversionedDirectories(snapshot, execution, isUnfollowed);
+  }
+
+  /**
+   * The parsed status of exact targets, or `undefined` when the scope scan
+   * has to answer instead. A path that does not resolve inside the scope is
+   * left to the scope scan, so the caller reports it exactly as before.
+   */
+  private async targetedStatusSnapshot(
+    info: WorkingCopyInfo,
+    targets: readonly string[],
+    depth: StatusOptions["targetDepth"],
+    execution: SvnExecutionOptions,
+  ): Promise<StatusSnapshot | undefined> {
+    let absoluteTargets: string[];
+    try {
+      absoluteTargets = await Promise.all(targets.map((target) =>
+        resolvePathWithin(target, info.scopePath, info.workingCopyRoot)));
+    } catch {
+      return undefined;
+    }
+    const outputs = await runTargetedStatusScan(this.runner, info, absoluteTargets, {
+      ...(depth ? { depth } : {}),
+      ...(execution.signal ? { signal: execution.signal } : {}),
+    });
+    if (!outputs) return undefined;
+    const byPath = new Map<string, StatusItem>();
+    for (const output of outputs) {
+      for (const item of (await parseStatusXml(output, info)).items) {
+        if (!byPath.has(item.path)) byPath.set(item.path, item);
+      }
+    }
+    const items = [...byPath.values()].sort((left, right) => compareCaseInsensitiveText(left.path, right.path));
+    return { info, generatedAt: new Date().toISOString(), hash: statusHash(items), items };
   }
 
   /**
@@ -1486,6 +1537,16 @@ export class SvnService {
     return scanConflictInventory(this.operations, scopeReference, execution, expectedIdentity);
   }
 
+  /** See `locateConflictTargets`; an instance method so tests can observe it. */
+  private locateConflictTargets(
+    scopeReference: string,
+    references: readonly string[],
+    execution: SvnExecutionOptions = {},
+    expectedIdentity?: RepositorySessionIdentity,
+  ): Promise<InternalConflictInventory> {
+    return locateConflictTargets(this.operations, scopeReference, references, execution, expectedIdentity);
+  }
+
   async conflicts(
     scopeReference: string,
     executionInput?: SvnExecutionInput,
@@ -1730,48 +1791,61 @@ export class SvnService {
       return previewResolve(this.operations, common, request, scopeReference, expectedIdentity, execution);
     }
 
-    const snapshot = await this.status(scopeReference, quietExecution(execution));
-    this.assertRepositorySessionIdentity(snapshot.info, expectedIdentity);
-    this.assertWriteAllowed(snapshot.info);
+    if (request.kind === "revert" || request.kind === "ignore") {
+      // Both act on the selected status items only, so only those paths are
+      // read instead of the whole scope.
+      const snapshot = await this.status(
+        scopeReference,
+        quietExecution(execution),
+        undefined,
+        { targets: request.paths },
+      );
+      this.assertRepositorySessionIdentity(snapshot.info, expectedIdentity);
+      this.assertWriteAllowed(snapshot.info);
+      const resolved = await resolveOperationPaths(this.operations, snapshot.info, request.paths);
+      const items = requireSelectedItems(snapshot, resolved.paths);
+      if (request.kind === "revert") {
+        return previewRevert(this.operations, common, request, sessionId, snapshot, resolved, items, execution);
+      }
+      return previewIgnore(this.operations, common, request, snapshot, resolved, items, execution);
+    }
 
-    if (request.kind === "delete") return previewDelete(this.operations, common, request, snapshot, execution);
+    // Every other operation fingerprints its own targets and needs only the
+    // scope identity: scanning the whole working copy here only made a
+    // one-file operation wait as long as opening the copy.
+    const info = verifiedScopeInfo ?? await this.info(scopeReference, execution.signal);
+    this.assertRepositorySessionIdentity(info, expectedIdentity);
+    this.assertWriteAllowed(info);
+
+    if (request.kind === "delete") return previewDelete(this.operations, common, request, info, execution);
 
     if (request.kind === "move" || request.kind === "rename") {
-      return previewMove(this.operations, common, request, snapshot, execution);
+      return previewMove(this.operations, common, request, info, execution);
     }
 
     if (request.kind === "lock" || request.kind === "unlock") {
-      return previewLock(this.operations, common, request, lockMessage, snapshot, execution);
+      return previewLock(this.operations, common, request, lockMessage, info, execution);
     }
 
-    if (request.kind === "switch") return previewSwitch(this.operations, common, request, snapshot, execution);
+    if (request.kind === "switch") return previewSwitch(this.operations, common, request, info, execution);
 
-    if (request.kind === "relocate") return previewRelocate(this.operations, common, request, snapshot, execution);
+    if (request.kind === "relocate") return previewRelocate(this.operations, common, request, info, execution);
 
     if (request.kind === "branch" || request.kind === "tag") {
-      return previewBranchTag(this.operations, common, request, snapshot, execution);
+      return previewBranchTag(this.operations, common, request, info, execution);
     }
 
-    if (request.kind === "merge") return previewMerge(this.operations, common, request, snapshot, execution);
+    if (request.kind === "merge") return previewMerge(this.operations, common, request, info, execution);
 
     if (request.kind === "property-set" || request.kind === "property-delete") {
-      return previewProperty(this.operations, common, request, snapshot, execution);
+      return previewProperty(this.operations, common, request, info, execution);
     }
 
-    if (request.kind === "patch-apply") return previewPatch(this.operations, common, request, snapshot, execution);
+    if (request.kind === "patch-apply") return previewPatch(this.operations, common, request, info, execution);
 
     if (request.kind === "recovery-restore") {
-      return previewRecoveryRestore(this.operations, common, request, sessionId, snapshot, execution);
+      return previewRecoveryRestore(this.operations, common, request, sessionId, info, execution);
     }
-
-    const resolved = await resolveOperationPaths(this.operations, snapshot.info, request.paths);
-    const items = requireSelectedItems(snapshot, resolved.paths);
-
-    if (request.kind === "revert") {
-      return previewRevert(this.operations, common, request, sessionId, snapshot, resolved, items, execution);
-    }
-
-    if (request.kind === "ignore") return previewIgnore(this.operations, common, request, snapshot, resolved, items, execution);
 
     throw new Error("Unsupported SVN operation.");
   }
@@ -1835,14 +1909,19 @@ export class SvnService {
 
         if (request.kind === "resolve") return executeResolve(this.operations, preview, request, info, execution);
 
-        const snapshot = await this.status(preview.scopePath, quietExecution(execution));
-        this.assertWriteAllowed(snapshot.info);
         // a restore writes captured local content, not an SVN change,
         // so its targets are not required to appear in status. It re-verifies the
         // record and every fingerprint instead.
         if (request.kind === "recovery-restore") {
-          return executeRecoveryRestore(this.operations, preview, snapshot, execution);
+          return executeRecoveryRestore(this.operations, preview, info, execution);
         }
+        const snapshot = await this.status(
+          preview.scopePath,
+          quietExecution(execution),
+          undefined,
+          { targets: preview.paths },
+        );
+        this.assertWriteAllowed(snapshot.info);
         await resolveOperationPaths(this.operations, snapshot.info, preview.paths);
         const items = requireSelectedItems(snapshot, preview.paths);
 

@@ -1,6 +1,6 @@
 import os from "node:os";
 import path from "node:path";
-import { stat } from "node:fs/promises";
+import { lstat, stat } from "node:fs/promises";
 import { updatePreconditionHash } from "../operation-preconditions.js";
 import { normalizeWriteRevision } from "../operation-revision.js";
 import { isNativePathInside, resolvePathWithin, toSvnPathArgument } from "../path-security.js";
@@ -120,7 +120,7 @@ export async function executeUpdate(
   const depth = request.depth ?? "working";
   const includeExternals = request.includeExternals ?? true;
   const currentExternalOwners: WorkingCopyInfo[] = [];
-  if (includeExternals) {
+  if (includeExternals && !(await updatesOnlyFiles(resolved.absolutePaths))) {
     const discovered = await ctx.discoverCheckedOutExternals(info, quietExecution(execution));
     if (execution.credentials && discovered.definitionCount > discovered.owners.length) {
       throw new Error(
@@ -197,7 +197,10 @@ export async function executeUpdate(
   for (const target of preview.updateTargets) {
     const targetOwner = planOwners.find((owner) => nativePathsEqual(owner.workingCopyRoot, target.workingCopyRoot));
     if (!targetOwner) throw new Error("An update target owner was not revalidated.");
-    const updateOptions = ["--revision", String(target.revision), "--accept", "postpone"];
+    // --force takes over an unversioned local item where Update adds one, as
+    // TortoiseSVN does: identical files simply become versioned, different
+    // ones show as local modifications, and nothing local is overwritten.
+    const updateOptions = ["--revision", String(target.revision), "--force", "--accept", "postpone"];
     if (depth !== "working") updateOptions.push("--depth", depth);
     if (!target.includeExternals) updateOptions.push("--ignore-externals");
     for (const chunk of chunkCommandPaths(target.absolutePaths)) {
@@ -256,6 +259,17 @@ async function validateUpdateTargets(
     owners.push(owner);
   }
   return owners;
+}
+
+/**
+ * `svn:externals` is set on directories, so an update of files only can neither
+ * fetch nor change an external. External discovery scans the whole scope, so
+ * it is skipped for such an update rather than making one file wait for it.
+ * A path that is not a file on disk (a directory, or missing) keeps it.
+ */
+async function updatesOnlyFiles(absolutePaths: readonly string[]): Promise<boolean> {
+  const details = await Promise.all(absolutePaths.map((absolutePath) => lstat(absolutePath).catch(() => undefined)));
+  return details.every((detail) => detail?.isFile() === true);
 }
 
 export async function discoverCheckedOutExternals(
@@ -340,7 +354,7 @@ async function buildUpdateTargets(
 ): Promise<{ targets: StoredUpdateTarget[]; externalRoots: string[] }> {
   const entries = absolutePaths.map((absolutePath, index) => ({ absolutePath, owner: owners[index]! }));
   const externalRoots: string[] = [];
-  if (includeExternals) {
+  if (includeExternals && !(await updatesOnlyFiles(absolutePaths))) {
     const discovered = await ctx.discoverCheckedOutExternals(info, quietExecution(execution));
     if (execution.credentials && discovered.definitionCount > discovered.owners.length) {
       throw new Error(

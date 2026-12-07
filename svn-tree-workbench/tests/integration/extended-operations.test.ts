@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -232,22 +232,35 @@ describe.skipIf(!toolsAvailable)("extended SVN operation previews in an isolated
     expect(await readFile(conflictedPath, "utf8")).toContain("<<<<<<<");
   }, 60_000);
 
-  it("merges one incoming added directory with an unversioned local directory", async () => {
+  const commitFromAnotherCheckout = async (name: string, files: Record<string, string>) => {
+    const author = path.join(temporaryRoot, `${name}-author`);
+    await run(svn, ["checkout", trunkUrl, author, "--non-interactive"]);
+    for (const [relative, content] of Object.entries(files)) {
+      await mkdir(path.dirname(path.join(author, relative)), { recursive: true });
+      await writeFile(path.join(author, relative), content, "utf8");
+    }
+    const top = path.join(author, Object.keys(files)[0]!.split("/")[0]!);
+    await run(svn, ["add", "--non-interactive", "--", top], author);
+    await run(svn, ["commit", "-m", `Add ${name}`, "--non-interactive", "--", top], author);
+  };
+  const itemStatus = async (itemPath: string) =>
+    (await service.status(workingCopy)).items.find((item) => item.path === itemPath);
+
+  it("takes an incoming directory over an unversioned local one and keeps every local file", async () => {
     const localDirectory = path.join(workingCopy, "tree-merge");
     await mkdir(localDirectory, { recursive: true });
     await writeFile(path.join(localDirectory, "local-only.txt"), "local\n", "utf8");
+    await writeFile(path.join(localDirectory, "shared.txt"), "local shared\n", "utf8");
+    await writeFile(path.join(localDirectory, "same.txt"), "same\n", "utf8");
+    await commitFromAnotherCheckout("tree-merge", {
+      "tree-merge/incoming.txt": "incoming\n",
+      "tree-merge/shared.txt": "incoming shared\n",
+      "tree-merge/same.txt": "same\n",
+    });
 
-    const incomingAuthor = path.join(temporaryRoot, "tree-merge-author");
-    await run(svn, ["checkout", trunkUrl, incomingAuthor, "--non-interactive"]);
-    const incomingDirectory = path.join(incomingAuthor, "tree-merge");
-    await mkdir(incomingDirectory, { recursive: true });
-    await writeFile(path.join(incomingDirectory, "incoming.txt"), "incoming\n", "utf8");
-    await run(svn, ["add", "--non-interactive", "--", incomingDirectory], incomingAuthor);
-    await run(svn, ["commit", "-m", "Add incoming directory", "--non-interactive", "--", incomingDirectory], incomingAuthor);
-
+    // A plain svn update stops at the unversioned directory.
     await run(svn, ["update", "--non-interactive", "--", localDirectory], workingCopy);
-    const conflicted = (await service.status(workingCopy)).items.find((item) => item.path === "tree-merge");
-    expect(conflicted).toMatchObject({ treeConflicted: true });
+    expect(await itemStatus("tree-merge")).toMatchObject({ treeConflicted: true });
 
     const preview = await service.previewOperation("merge-directories-session", temporaryRoot, workingCopy, {
       kind: "resolve",
@@ -266,9 +279,55 @@ describe.skipIf(!toolsAvailable)("extended SVN operation previews in an isolated
     });
 
     expect(await readFile(path.join(localDirectory, "local-only.txt"), "utf8")).toBe("local\n");
-    expect((await service.status(workingCopy)).items.find((item) => item.path === "tree-merge")?.treeConflicted).not.toBe(true);
-    await run(svn, ["update", "--non-interactive", "--", localDirectory], workingCopy);
+    expect(await readFile(path.join(localDirectory, "shared.txt"), "utf8")).toBe("local shared\n");
     expect(await readFile(path.join(localDirectory, "incoming.txt"), "utf8")).toBe("incoming\n");
-    expect(await readFile(path.join(localDirectory, "local-only.txt"), "utf8")).toBe("local\n");
+    expect(await itemStatus("tree-merge")).toBeUndefined();
+    expect(await itemStatus("tree-merge/shared.txt")).toMatchObject({ itemStatus: "modified" });
+    expect(await itemStatus("tree-merge/same.txt")).toBeUndefined();
+    expect(await itemStatus("tree-merge/local-only.txt")).toMatchObject({ itemStatus: "unversioned" });
+    const leftovers = (await readdir(workingCopy)).filter((name) => name.startsWith(".sealsvn-kept-"));
+    expect(leftovers).toEqual([]);
+  }, 60_000);
+
+  it("takes an incoming file over an unversioned local file without overwriting it", async () => {
+    const localFile = path.join(workingCopy, "obstructed.bin");
+    await writeFile(localFile, "local bytes\n", "utf8");
+    await commitFromAnotherCheckout("obstructed", { "obstructed.bin": "incoming bytes\n" });
+    await run(svn, ["update", "--non-interactive", "--", localFile], workingCopy);
+    expect(await itemStatus("obstructed.bin")).toMatchObject({ treeConflicted: true });
+
+    const preview = await service.previewOperation("take-incoming-file", temporaryRoot, workingCopy, {
+      kind: "resolve",
+      paths: ["obstructed.bin"],
+      accept: "merge-directories",
+    });
+    await service.executeOperation("take-incoming-file", preview.previewId);
+
+    expect(await readFile(localFile, "utf8")).toBe("local bytes\n");
+    expect(await itemStatus("obstructed.bin")).toMatchObject({ itemStatus: "modified", treeConflicted: false });
+  }, 60_000);
+
+  it("updates over unversioned local items without a conflict and keeps their content", async () => {
+    await mkdir(path.join(workingCopy, "taken-over"), { recursive: true });
+    await writeFile(path.join(workingCopy, "taken-over", "differs.txt"), "local version\n", "utf8");
+    await writeFile(path.join(workingCopy, "taken-over", "same.txt"), "same\n", "utf8");
+    await commitFromAnotherCheckout("taken-over", {
+      "taken-over/differs.txt": "incoming version\n",
+      "taken-over/same.txt": "same\n",
+      "taken-over/new.txt": "new\n",
+    });
+
+    const preview = await service.previewOperation("update-over-unversioned", temporaryRoot, workingCopy, {
+      kind: "update",
+      revision: "HEAD",
+      depth: "working",
+    });
+    await service.executeOperation("update-over-unversioned", preview.previewId);
+
+    expect((await service.status(workingCopy)).items.filter((item) => item.treeConflicted)).toEqual([]);
+    expect(await readFile(path.join(workingCopy, "taken-over", "differs.txt"), "utf8")).toBe("local version\n");
+    expect(await readFile(path.join(workingCopy, "taken-over", "new.txt"), "utf8")).toBe("new\n");
+    expect(await itemStatus("taken-over/differs.txt")).toMatchObject({ itemStatus: "modified" });
+    expect(await itemStatus("taken-over/same.txt")).toBeUndefined();
   }, 60_000);
 });

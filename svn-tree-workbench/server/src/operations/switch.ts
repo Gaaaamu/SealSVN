@@ -4,7 +4,7 @@ import { switchPreconditionHash } from "../operation-preconditions.js";
 import { normalizeWriteRevision } from "../operation-revision.js";
 import { resolvePathWithin, toSvnPathArgument } from "../path-security.js";
 import { normalizeWriteRepositoryUrl, repositoryUrlIsWithinRoot, repositoryUrlsEqual } from "../repository-url.js";
-import type { OperationPreview, StatusSnapshot, WorkingCopyInfo } from "../types.js";
+import type { OperationPreview, WorkingCopyInfo } from "../types.js";
 import { parsePropertyValuesXml, parseRepositoryInfoXml } from "../xml.js";
 import type {
   OperationContext,
@@ -36,18 +36,18 @@ export async function previewSwitch(
   ctx: OperationContext,
   common: PreviewCommon,
   request: OperationRequestOf<"switch">,
-  snapshot: StatusSnapshot,
+  info: WorkingCopyInfo,
   execution: SvnExecutionOptions,
 ): Promise<OperationPreview> {
   const switchPath = request.path === undefined ? "." : cleanRelativePaths([request.path])[0]!;
   if (path.isAbsolute(switchPath)) throw new Error("Switch path must be relative to the active scope.");
-  const absolutePath = await resolvePathWithin(switchPath, snapshot.info.scopePath, snapshot.info.workingCopyRoot);
+  const absolutePath = await resolvePathWithin(switchPath, info.scopePath, info.workingCopyRoot);
   const owner = await ctx.info(absolutePath, execution.signal);
-  assertSameWorkingCopy(snapshot.info, owner, "Switch target");
+  assertSameWorkingCopy(info, owner, "Switch target");
   const localDetails = await lstat(absolutePath);
   const localKind = localDetails.isDirectory() ? "dir" : localDetails.isFile() ? "file" : "other";
   const repositoryUrl = normalizeWriteRepositoryUrl(request.repositoryUrl, "Switch repository URL");
-  if (execution.credentials && !repositoryUrlIsWithinRoot(snapshot.info.repositoryRoot, repositoryUrl)) {
+  if (execution.credentials && !repositoryUrlIsWithinRoot(info.repositoryRoot, repositoryUrl)) {
     throw new Error("Session credentials cannot be sent until the Switch URL is proven to be inside the active repository root.");
   }
   const revisionInput = normalizeWriteRevision(request.revision, "Switch");
@@ -55,14 +55,14 @@ export async function previewSwitch(
   if (!UPDATE_DEPTHS.has(depth)) throw new Error("Switch depth is invalid.");
   const includeExternals = request.includeExternals ?? true;
   if (includeExternals) {
-    await assertLocalSwitchCredentialSafety(ctx, absolutePath, snapshot.info.scopePath, execution);
+    await assertLocalSwitchCredentialSafety(ctx, absolutePath, info.scopePath, execution);
   }
   const remoteResult = await ctx.runner.run(
     ["info", "--xml", "-r", revisionInput, "--non-interactive", "--", toSvnPathArgument(repositoryUrl)],
-    singleInfoRunnerOptions(quietExecution(execution), { cwd: snapshot.info.scopePath, timeoutMs: 60_000 }, true),
+    singleInfoRunnerOptions(quietExecution(execution), { cwd: info.scopePath, timeoutMs: 60_000 }, true),
   );
   const remote = parseRepositoryInfoXml(remoteResult.stdout);
-  if (!remote.repositoryUuid || remote.repositoryUuid !== snapshot.info.repositoryUuid || !remote.url) {
+  if (!remote.repositoryUuid || remote.repositoryUuid !== info.repositoryUuid || !remote.url) {
     throw new Error("Switch URL must belong to the active working copy repository.");
   }
   if (remote.kind !== localKind) throw new Error("Switch URL node kind must match the local target kind.");
@@ -71,18 +71,18 @@ export async function previewSwitch(
     throw new Error("Switch target is already using this repository URL and revision.");
   }
   if (includeExternals) {
-    await assertRemoteRevisionHasNoExternals(ctx, "switch", remote.url, resolvedRevision, snapshot.info.scopePath, execution);
+    await assertRemoteRevisionHasNoExternals(ctx, "switch", remote.url, resolvedRevision, info.scopePath, execution);
   }
-  const localFingerprint = await localStructureFingerprint(ctx, snapshot.info, [absolutePath], quietExecution(execution));
+  const localFingerprint = await localStructureFingerprint(ctx, info, [absolutePath], quietExecution(execution));
   const stored: StoredOperationPreview = {
     ...common,
     kind: "switch",
-    scopePath: snapshot.info.scopePath,
+    scopePath: info.scopePath,
     destinationPath: absolutePath,
     originalRepositoryUrl: owner.repositoryUrl,
     targetRepositoryRoot: remote.repositoryRoot,
     resolvedRevision,
-    repositoryUuid: snapshot.info.repositoryUuid,
+    repositoryUuid: info.repositoryUuid,
     request: {
       kind: "switch",
       path: switchPath,
@@ -92,7 +92,7 @@ export async function previewSwitch(
       includeExternals,
     },
     preconditionHash: switchPreconditionHash({
-      info: snapshot.info,
+      info,
       localPath: absolutePath,
       localUrl: owner.repositoryUrl,
       localKind,

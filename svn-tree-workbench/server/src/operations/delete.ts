@@ -1,4 +1,4 @@
-import type { OperationPreview, StatusSnapshot, WorkingCopyInfo } from "../types.js";
+import type { OperationPreview, WorkingCopyInfo } from "../types.js";
 import type {
   OperationContext,
   OperationRequestOf,
@@ -15,12 +15,12 @@ export async function previewDelete(
   ctx: OperationContext,
   common: PreviewCommon,
   request: OperationRequestOf<"delete">,
-  snapshot: StatusSnapshot,
+  info: WorkingCopyInfo,
   execution: SvnExecutionOptions,
 ): Promise<OperationPreview> {
-  const resolved = await resolveOperationPaths(ctx, snapshot.info, request.paths);
+  const resolved = await resolveOperationPaths(ctx, info, request.paths);
   if (resolved.absolutePaths.some((target) =>
-    nativePathsEqual(target, snapshot.info.scopePath) || nativePathsEqual(target, snapshot.info.workingCopyRoot))) {
+    nativePathsEqual(target, info.scopePath) || nativePathsEqual(target, info.workingCopyRoot))) {
     throw new Error("Delete cannot target the active scope or working-copy root.");
   }
   for (let index = 0; index < resolved.absolutePaths.length; index += 1) {
@@ -30,13 +30,13 @@ export async function previewDelete(
       }
     }
   }
-  ctx.assertWriteAllowed(snapshot.info, resolved.absolutePaths);
+  ctx.assertWriteAllowed(info, resolved.absolutePaths);
   const stored: StoredOperationPreview = {
     ...common,
     kind: "delete",
-    scopePath: snapshot.info.scopePath,
+    scopePath: info.scopePath,
     request: { kind: "delete", paths: resolved.paths },
-    preconditionHash: await localStructureFingerprint(ctx, snapshot.info, resolved.absolutePaths, quietExecution(execution)),
+    preconditionHash: await localStructureFingerprint(ctx, info, resolved.absolutePaths, quietExecution(execution)),
     title: "Confirm SVN Delete",
     description: "Schedules these exact versioned paths for deletion without forcing locally unsafe changes.",
     paths: resolved.paths,

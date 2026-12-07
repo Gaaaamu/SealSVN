@@ -20,9 +20,10 @@ describe("owner-aware batch Resolve preview", () => {
     const vendorRoot = path.join(workingCopyRoot, "vendor");
     const targetPath = path.join(vendorRoot, "known.txt");
     const omittedPath = path.join(workingCopyRoot, "other-external", "missing.txt");
+    // Each external is its own working copy, with its own administrative area.
     await Promise.all([
-      mkdir(vendorRoot, { recursive: true }),
-      mkdir(path.dirname(omittedPath), { recursive: true }),
+      mkdir(path.join(vendorRoot, ".svn"), { recursive: true }),
+      mkdir(path.join(path.dirname(omittedPath), ".svn"), { recursive: true }),
     ]);
     await writeFile(targetPath, "known conflict", "utf8");
     await writeFile(omittedPath, "unverified conflict", "utf8");
@@ -66,6 +67,8 @@ describe("owner-aware batch Resolve preview", () => {
       }],
     };
     const service = new SvnService(new SvnRunner(process.execPath));
+    vi.spyOn(service, "info").mockResolvedValue(primaryInfo);
+    // Paths inside externals are never read narrowly: the owner-aware scan answers.
     vi.spyOn(service as any, "scanConflictInventory").mockResolvedValue({
       primaryInfo,
       inventory,

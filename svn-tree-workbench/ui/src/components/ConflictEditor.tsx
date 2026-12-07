@@ -36,8 +36,16 @@ import type { DiscardConfirmationRequest } from "../lib/discard-confirmation";
 import { useConflictPaneScroll } from "../hooks/useConflictPaneScroll";
 import type { DiffSide } from "../lib/diff-line-mapping";
 import { conflictSaveAcknowledgements, decideConflictSave } from "../lib/conflict-save-policy";
-import { conflictSideFact, routeConflict } from "../lib/conflict-routing";
-import { readGlobalLayoutState, updateGlobalLayoutState } from "../lib/working-copy-ui-state";
+import { conflictSideFact, isObstructedUpdateAdd, routeConflict } from "../lib/conflict-routing";
+import {
+  clampConflictPathsWidth,
+  CONFLICT_PATHS_DEFAULT_WIDTH,
+  CONFLICT_PATHS_MAX_WIDTH,
+  CONFLICT_PATHS_MIN_WIDTH,
+  readGlobalLayoutState,
+  updateGlobalLayoutState,
+} from "../lib/working-copy-ui-state";
+import { createPointerDragController } from "../lib/pointer-drag";
 import {
   canRedoResultEditorChange,
   canUndoResultEditorChange,
@@ -617,15 +625,7 @@ export function ConflictEditor({
     ? { ...document, ...(workingArtifact?.state ? { workingState: workingArtifact.state } : {}) }
     : { classification: "text", aspects: [], editable: false, treeConflicts: [] });
   const routedAway = routing.route === "whole-file" || routing.route === "tree";
-  const canMergeDirectories = Boolean(
-    document?.aspects.length === 1
-    && document.aspects[0] === "tree"
-    && document.treeConflicts.length === 1
-    && document.treeConflicts[0]?.operation === "update"
-    && document.treeConflicts[0]?.action === "add"
-    && document.treeConflicts[0]?.reason === "unversioned"
-    && document.treeConflicts[0]?.kind === "dir",
-  );
+  const canMergeDirectories = Boolean(document && isObstructedUpdateAdd(document));
   const markersRemain = hasConflictMarkers(result);
   const markerScan = useMemo(() => scanResultConflictMarkers(result), [result]);
   const hunks = markerScan.hunks;
@@ -698,6 +698,27 @@ export function ConflictEditor({
   const changeJoinOrder = (order: ResultJoinOrder) => {
     setJoinOrder(order);
     updateGlobalLayoutState(window.localStorage, { conflictJoinOrder: order });
+  };
+
+  // The path column is dragged wider for long paths; its width is a global
+  // layout preference like the join order. The workspace keeps room for its
+  // own controls.
+  const layoutReference = useRef<HTMLDivElement>(null);
+  const [pathsWidth, setPathsWidth] = useState(() => readGlobalLayoutState(window.localStorage).conflictPathsWidth);
+  const pathsDrag = useMemo(() => createPointerDragController(window), []);
+  useEffect(() => () => pathsDrag.dispose(), [pathsDrag]);
+  const resizePaths = (width: number) => {
+    const layoutWidth = layoutReference.current?.getBoundingClientRect().width ?? 0;
+    const ceiling = layoutWidth > 0 ? Math.max(CONFLICT_PATHS_MIN_WIDTH, layoutWidth - 360) : Number.POSITIVE_INFINITY;
+    const next = clampConflictPathsWidth(Math.min(width, ceiling));
+    setPathsWidth(next);
+    updateGlobalLayoutState(window.localStorage, { conflictPathsWidth: next });
+  };
+  const beginPathsResize = (event: PointerEvent) => {
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = pathsWidth;
+    pathsDrag.start((moveEvent) => resizePaths(startWidth + moveEvent.clientX - startX));
   };
 
   const commitResultText = (nextText: string) => {
@@ -1063,14 +1084,15 @@ export function ConflictEditor({
   }
 
   return (
-    <div class="conflict-layout">
-      <aside class="conflict-paths" aria-label={t("conflict.editor.pathsAria")}>
+    <div ref={layoutReference} class="conflict-layout">
+      <aside class="conflict-paths" style={{ width: `${pathsWidth}px` }} aria-label={t("conflict.editor.pathsAria")}>
         <header><span>{t("conflict.editor.paths")}</span><strong>{visiblePaths.length}</strong></header>
         <div class="conflict-paths__list">
           {visiblePaths.map((path) => {
             const stale = stalePaths.has(path) || heldConflict?.path === path;
             const draft = path === selectedPath ? dirty : draftPaths.has(path);
             const draftNotice = draft ? ` · ${t("conflict.discard.unsavedDraft")}` : "";
+            const nameStart = path.lastIndexOf("/") + 1;
             return (
               <button
                 ref={path === selectedPath ? selectedPathButtonReference : undefined}
@@ -1084,12 +1106,34 @@ export function ConflictEditor({
                 title={stale ? `${t("conflict.editor.lastKnownTitle", { path })}${draftNotice}` : `${path}${draftNotice}`}
               >
                 <Icon name="warning" />
-                <span>{path}{draft ? <span class="conflict-dirty">{draftNotice}</span> : null}</span>
+                <span class="conflict-path__text">
+                  <span class="conflict-path__name">{path.slice(nameStart)}{draft ? <span class="conflict-dirty">{draftNotice}</span> : null}</span>
+                  {nameStart > 0 ? <span class="conflict-path__folder">{path.slice(0, nameStart - 1)}</span> : null}
+                </span>
               </button>
             );
           })}
         </div>
       </aside>
+      <div
+        class="split-handle split-handle--vertical split-handle--conflict-paths"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={t("conflict.editor.resizePaths")}
+        aria-valuemin={CONFLICT_PATHS_MIN_WIDTH}
+        aria-valuemax={CONFLICT_PATHS_MAX_WIDTH}
+        aria-valuenow={pathsWidth}
+        tabIndex={0}
+        onPointerDown={beginPathsResize}
+        onDblClick={() => resizePaths(CONFLICT_PATHS_DEFAULT_WIDTH)}
+        onKeyDown={(event) => {
+          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+          event.preventDefault();
+          if (event.key === "Home") resizePaths(CONFLICT_PATHS_MIN_WIDTH);
+          else if (event.key === "End") resizePaths(CONFLICT_PATHS_MAX_WIDTH);
+          else resizePaths(pathsWidth + (event.key === "ArrowRight" ? 24 : -24));
+        }}
+      />
 
       <section class="conflict-workspace">
         <header class="panel-header">

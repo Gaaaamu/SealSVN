@@ -3,13 +3,14 @@ import { stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { WorkbenchHttpError } from "../http-errors.js";
+import { runTargetedStatusScan } from "../local-status-scan.js";
 import { compileRevertPlan } from "../operation-planner.js";
 import { toRelativeDisplayPath, toSvnPathArgument } from "../path-security.js";
 import { measureFile } from "../recovery-restore.js";
 import { planRevertRecovery } from "../revert-recovery.js";
 import type { OperationOutcome, OperationPlan } from "../../../shared/operation-plan.js";
 import type { OperationPreview, StatusItem, StatusSnapshot, WorkingCopyInfo } from "../types.js";
-import { parsePropertyMapXml, parseStatusXml, statusStructureFingerprint } from "../xml.js";
+import { parsePropertyMapXml, parseStatusXml, statusHash, statusStructureFingerprint } from "../xml.js";
 import type {
   OperationContext,
   OperationRequestOf,
@@ -277,7 +278,7 @@ export async function executeRevert(
       output.push(error instanceof Error ? error.message : String(error));
       // The chunks that did run are still verified; the targets that
       // never reached a command stay in unresolvedTargets.
-      const outcome = await verify("failed", revertedPaths, await revertRecheck(ctx, snapshot.info, execution));
+      const outcome = await verify("failed", revertedPaths, await revertRecheck(ctx, snapshot.info, items, execution));
       recoveryOutcome = recoveryVerdict(outcome);
       return {
         kind: "revert" as const,
@@ -300,7 +301,7 @@ export async function executeRevert(
       if (subtreeOutput) output.push(subtreeOutput);
     } catch (error) {
       output.push(error instanceof Error ? error.message : String(error));
-      const outcome = await verify("failed", revertedPaths, await revertRecheck(ctx, snapshot.info, execution));
+      const outcome = await verify("failed", revertedPaths, await revertRecheck(ctx, snapshot.info, items, execution));
       recoveryOutcome = recoveryVerdict(outcome);
       return {
         kind: "revert" as const,
@@ -319,7 +320,7 @@ export async function executeRevert(
   // target instead of assumed. A failed recheck keeps the command outcome
   // and reports the per-target verdict as honestly unknown.
   {
-    const outcome = await verify("succeeded", undefined, await revertRecheck(ctx, snapshot.info, execution));
+    const outcome = await verify("succeeded", undefined, await revertRecheck(ctx, snapshot.info, items, execution));
     recoveryOutcome = recoveryVerdict(outcome);
     return {
       kind: "revert" as const,
@@ -368,16 +369,27 @@ async function revertPreconditionHash(
 }
 
 /**
- * Reads the scope status a second time so a revert can be verified per
- * target. Returns `undefined` when SVN cannot answer, which the caller turns
- * into `verificationState: "partial"` rather than an invented success.
+ * Reads the status of the reverted targets a second time so a revert can be
+ * verified per target; only those entries are read, so only those targets
+ * are asked. Returns `undefined` when SVN cannot answer, which the caller
+ * turns into `verificationState: "partial"` rather than an invented success.
  */
 async function revertRecheck(
   ctx: OperationContext,
   info: WorkingCopyInfo,
+  targets: readonly StatusItem[],
   execution: SvnExecutionOptions = {},
 ): Promise<StatusSnapshot | undefined> {
   try {
+    const outputs = await runTargetedStatusScan(ctx.runner, info, targets.map((item) => item.absolutePath), {
+      depth: "empty",
+      ...(execution.signal ? { signal: execution.signal } : {}),
+    });
+    if (outputs) {
+      const items = (await Promise.all(outputs.map((output) => parseStatusXml(output, info))))
+        .flatMap((snapshot) => snapshot.items);
+      return { info, generatedAt: new Date().toISOString(), hash: statusHash(items), items };
+    }
     const result = await ctx.runner.run(
       ["status", "--xml", "--ignore-externals", "--non-interactive", "--", toSvnPathArgument(info.scopePath)],
       statusRunnerOptions(quietExecution(execution), { cwd: info.scopePath, timeoutMs: 90_000 }),

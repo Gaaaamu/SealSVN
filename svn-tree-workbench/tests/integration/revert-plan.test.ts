@@ -401,17 +401,21 @@ describe.skipIf(!toolsAvailable)("Revert operation plans in an isolated SVN work
     await writeFile(path.join(scope, "two.txt"), "base\ntwo\n", "utf8");
     void fixture;
 
-    // The preview's own status pass and the executor's pre-revert status pass
-    // are untouched; only the post-revert verification pass fails, so the
+    // The preview's own status reads and the executor's pre-revert reads are
+    // untouched; every status read after the revert command fails, so the
     // command outcome stays known-good and the per-target verdict is honestly
     // unknown.
     const realRunner = new SvnRunner(svn);
-    let statusCalls = 0;
+    let reverted = false;
+    let failedStatusReads = 0;
     const service = new SvnService({
       executable: realRunner.executable,
       async run(args, options = {}) {
-        if (args[0] === "status") statusCalls += 1;
-        if (args[0] === "status" && statusCalls > 2) throw new Error("injected status failure");
+        if (args[0] === "revert") reverted = true;
+        if (args[0] === "status" && reverted) {
+          failedStatusReads += 1;
+          throw new Error("injected status failure");
+        }
         return realRunner.run(args, options);
       },
     });
@@ -420,11 +424,9 @@ describe.skipIf(!toolsAvailable)("Revert operation plans in an isolated SVN work
       kind: "revert",
       paths: ["one.txt", "two.txt"],
     });
-    const statusCallsBeforeExecute = statusCalls;
     const result = await service.executeOperation("revert-unverified-session", preview.previewId);
 
-    expect(statusCallsBeforeExecute).toBe(1);
-    expect(statusCalls).toBe(3);
+    expect(failedStatusReads).toBeGreaterThan(0);
     expect(result.outcome).toEqual({
       planId: preview.previewId,
       commandState: "succeeded",

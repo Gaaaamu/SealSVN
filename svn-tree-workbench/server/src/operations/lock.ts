@@ -4,7 +4,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { WorkbenchHttpError } from "../http-errors.js";
 import { toRelativeDisplayPath, toSvnPathArgument } from "../path-security.js";
-import type { OperationPreview, StatusSnapshot, WorkingCopyInfo } from "../types.js";
+import type { OperationPreview, WorkingCopyInfo } from "../types.js";
 import { parsePathInfoXml } from "../xml.js";
 import type {
   OperationContext,
@@ -43,26 +43,26 @@ export async function previewLock(
   common: PreviewCommon,
   request: OperationRequestOf<"lock" | "unlock">,
   lockMessage: string | undefined,
-  snapshot: StatusSnapshot,
+  info: WorkingCopyInfo,
   execution: SvnExecutionOptions,
 ): Promise<OperationPreview> {
-  const resolved = await resolveOperationPaths(ctx, snapshot.info, request.paths);
-  const lockState = await pathLockFingerprint(ctx, snapshot.info, resolved.absolutePaths, quietExecution(execution));
+  const resolved = await resolveOperationPaths(ctx, info, request.paths);
+  const lockState = await pathLockFingerprint(ctx, info, resolved.absolutePaths, quietExecution(execution));
   if (request.kind === "lock") {
     const alreadyLocked = lockState.states.filter((state) => state.remote.lock);
     if (alreadyLocked.length) {
       throw new WorkbenchHttpError("SVN_LOCK_ALREADY_HELD",
-        `Already locked in the repository: ${alreadyLocked.map((state) => `${toRelativeDisplayPath(snapshot.info.scopePath, state.absolutePath)} (${state.remote.lock?.owner || "unknown"})`).join(", ")}`,
+        `Already locked in the repository: ${alreadyLocked.map((state) => `${toRelativeDisplayPath(info.scopePath, state.absolutePath)} (${state.remote.lock?.owner || "unknown"})`).join(", ")}`,
         { owners: [...new Set(alreadyLocked.map((state) => state.remote.lock?.owner || "unknown"))].join(", ") });
     }
   } else {
     const notOwned = lockState.states.filter((state) => !state.local.lock?.token);
-    if (notOwned.length) throw new Error(`This working copy does not own a lock for: ${notOwned.map((state) => toRelativeDisplayPath(snapshot.info.scopePath, state.absolutePath)).join(", ")}`);
+    if (notOwned.length) throw new Error(`This working copy does not own a lock for: ${notOwned.map((state) => toRelativeDisplayPath(info.scopePath, state.absolutePath)).join(", ")}`);
   }
   const stored: StoredOperationPreview = {
     ...common,
     kind: request.kind,
-    scopePath: snapshot.info.scopePath,
+    scopePath: info.scopePath,
     request: request.kind === "lock" ? { ...request, message: lockMessage ?? "" } : request,
     preconditionHash: lockState.fingerprint,
     title: request.kind === "lock" ? "Confirm SVN Lock" : "Confirm SVN Unlock",

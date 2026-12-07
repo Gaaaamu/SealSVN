@@ -3,7 +3,7 @@ import { lstat } from "node:fs/promises";
 import path from "node:path";
 import { patchPreconditionHash } from "../operation-preconditions.js";
 import { toRelativeDisplayPath, toSvnPathArgument } from "../path-security.js";
-import type { OperationPreview, StatusSnapshot, WorkingCopyInfo } from "../types.js";
+import type { OperationPreview, WorkingCopyInfo } from "../types.js";
 import { parseStatusXml, statusStructureFingerprint } from "../xml.js";
 import type {
   OperationContext,
@@ -47,7 +47,7 @@ export async function previewPatch(
   ctx: OperationContext,
   common: PreviewCommon,
   request: OperationRequestOf<"patch-apply">,
-  snapshot: StatusSnapshot,
+  info: WorkingCopyInfo,
   execution: SvnExecutionOptions,
 ): Promise<OperationPreview> {
   const patchEncoding = request.patchEncoding ?? "utf8";
@@ -55,7 +55,7 @@ export async function previewPatch(
   try {
     const patchPlan = ctx.inspectionTools.inspectPatch(patchBytes, {
       ...(request.strip === undefined ? {} : { strip: request.strip }),
-      workingCopyRoot: snapshot.info.scopePath,
+      workingCopyRoot: info.scopePath,
     });
     if (patchPlan.paths.length > MAX_EXACT_OPERATION_TARGETS) {
       throw new Error(`Patch input exceeded the ${MAX_EXACT_OPERATION_TARGETS}-target safety limit.`);
@@ -64,12 +64,12 @@ export async function previewPatch(
       throw new Error("Patch targets cannot include SVN administrative metadata.");
     }
     const absolutePaths = patchPlan.paths.map((target) => target.absolutePath!);
-    ctx.assertWriteAllowed(snapshot.info, absolutePaths);
-    const localState = await patchTargetsFingerprint(ctx, snapshot.info, absolutePaths, quietExecution(execution));
+    ctx.assertWriteAllowed(info, absolutePaths);
+    const localState = await patchTargetsFingerprint(ctx, info, absolutePaths, quietExecution(execution));
     const dryRun = await ctx.inspectionTools.applyPatch(
-      { patch: patchBytes, workingCopyRoot: snapshot.info.scopePath, strip: patchPlan.strip, dryRun: true },
+      { patch: patchBytes, workingCopyRoot: info.scopePath, strip: patchPlan.strip, dryRun: true },
       {
-        cwd: snapshot.info.scopePath,
+        cwd: info.scopePath,
         ...(execution.signal ? { signal: execution.signal } : {}),
         ...(execution.credentials ? { credentials: execution.credentials } : {}),
       },
@@ -87,7 +87,7 @@ export async function previewPatch(
     const stored: StoredOperationPreview = {
       ...common,
       kind: "patch-apply",
-      scopePath: snapshot.info.scopePath,
+      scopePath: info.scopePath,
       request: { kind: "patch-apply", patch: "", patchEncoding, strip: patchPlan.strip },
       preconditionHash,
       patchBytes,
@@ -101,8 +101,8 @@ export async function previewPatch(
         { label: "Patch bytes", value: String(patchPlan.byteLength) },
         { label: "Patch SHA-256", value: patchPlan.sha256 },
         { label: "Strip components", value: String(patchPlan.strip) },
-        { label: "Working copy scope", value: snapshot.info.scopePath },
-        { label: "Working copy root", value: snapshot.info.workingCopyRoot },
+        { label: "Working copy scope", value: info.scopePath },
+        { label: "Working copy root", value: info.workingCopyRoot },
         { label: "Dry-run SHA-256", value: patchDryRunHash },
         ...(dryRun.output.trim() ? [{ label: "Dry-run output excerpt", value: dryRun.output.trim().slice(0, 8192) }] : []),
       ],

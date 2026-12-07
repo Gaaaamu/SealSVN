@@ -46,7 +46,11 @@ export async function previewCommit(
   if (!message) throw new Error("Commit message is required.");
   if (Buffer.byteLength(message, "utf8") > MAX_SVN_MESSAGE_BYTES) throw new Error("Commit message is too large.");
   const requestedPaths = cleanRelativePaths(selectedPathsInput);
-  const snapshot = await ctx.status(scopeReference, signal ? { signal } : undefined, expectedIdentity, { expandUnversioned: false });
+  // The plan reads the requested paths and their ancestors only.
+  const snapshot = await ctx.status(scopeReference, signal ? { signal } : undefined, expectedIdentity, {
+    expandUnversioned: false,
+    targets: requestedPaths,
+  });
   ctx.assertWriteAllowed(snapshot.info);
   const plan = planCommitTargets(snapshot.items, requestedPaths);
   if (plan.blockers.length) {
@@ -105,7 +109,7 @@ export async function executeCommit(
       preview.scopePath,
       quietExecution(execution),
       preview.repositoryIdentity,
-      { expandUnversioned: false },
+      { expandUnversioned: false, targets: [...new Set([...preview.requestedPaths, ...preview.paths])] },
     );
     ctx.assertWriteAllowed(snapshot.info);
     const replay = planCommitTargets(snapshot.items, preview.requestedPaths);

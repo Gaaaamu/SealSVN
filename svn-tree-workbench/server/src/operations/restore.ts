@@ -13,7 +13,7 @@ import {
 import type { RecoveryRecord } from "../recovery-store.js";
 import { SvnCommandError } from "../svn-runner.js";
 import { compareText } from "../text-sort.js";
-import type { OperationPreview, StatusSnapshot, WorkingCopyInfo } from "../types.js";
+import type { OperationPreview, WorkingCopyInfo } from "../types.js";
 import { parsePropertyNodeXml } from "../xml.js";
 import type { OperationPlan } from "../../../shared/operation-plan.js";
 import { deriveConfirmationTier } from "../../../shared/operation-plan.js";
@@ -36,21 +36,21 @@ export async function previewRecoveryRestore(
   common: PreviewCommon,
   request: OperationRequestOf<"recovery-restore">,
   sessionId: string,
-  snapshot: StatusSnapshot,
+  info: WorkingCopyInfo,
   execution: SvnExecutionOptions,
 ): Promise<OperationPreview> {
   const store = ctx.recoveryStore;
   if (!store) throw new Error("This host does not offer bounded local recovery.");
-  ctx.assertWriteAllowed(snapshot.info);
+  ctx.assertWriteAllowed(info);
   const record = await store.read(request.recoveryId);
   if (!record) {
     throw new Error("That recovery record is no longer available; it may have been pruned or its manifest cannot be read.");
   }
-  if (nativePathKey(record.workingCopyRoot) !== nativePathKey(snapshot.info.workingCopyRoot)) {
+  if (nativePathKey(record.workingCopyRoot) !== nativePathKey(info.workingCopyRoot)) {
     throw new Error("That recovery record belongs to a different working copy.");
   }
-  const restorePlan = await readRecoveryRestorePlan(ctx, record, snapshot.info, request.paths, execution);
-  ctx.assertWriteAllowed(snapshot.info, restorePlan.targets.map((target) => target.absolutePath));
+  const restorePlan = await readRecoveryRestorePlan(ctx, record, info, request.paths, execution);
+  ctx.assertWriteAllowed(info, restorePlan.targets.map((target) => target.absolutePath));
   if (restorePlan.targets.length === 0) throw new Error("That recovery record has no restorable target.");
   if (!restorePlan.restorable) {
     throw new WorkbenchHttpError(
@@ -83,7 +83,7 @@ export async function previewRecoveryRestore(
   const stored: StoredOperationPreview = {
     ...common,
     kind: "recovery-restore",
-    scopePath: snapshot.info.scopePath,
+    scopePath: info.scopePath,
     request: { kind: "recovery-restore", recoveryId: record.id, paths: restorePlan.targets.map((target) => target.path) },
     // The preview is bound to what each target holds right now, so a file
     // edited between the review and the write invalidates the confirmation.
@@ -96,8 +96,8 @@ export async function previewRecoveryRestore(
     paths: restorePlan.targets.map((target) => target.path),
     details: [
       { label: "Selection", value: `${restorePlan.targets.length} exact changed path(s)` },
-      { label: "Working copy scope", value: snapshot.info.scopePath },
-      { label: "Working copy root", value: snapshot.info.workingCopyRoot },
+      { label: "Working copy scope", value: info.scopePath },
+      { label: "Working copy root", value: info.workingCopyRoot },
     ],
     warnings: [
       "This writes the saved local content back; the repository is not contacted and no revision is restored.",
@@ -120,21 +120,21 @@ export async function previewRecoveryRestore(
 export async function executeRecoveryRestore(
   ctx: OperationContext,
   preview: StoredOperationPreview,
-  snapshot: StatusSnapshot,
+  info: WorkingCopyInfo,
   execution: SvnExecutionOptions,
 ): Promise<{ kind: "recovery-restore"; paths: string[]; recoveryId: string; output: string }> {
   const store = ctx.recoveryStore;
   const restorePlan = preview.recoveryRestore;
   if (!store || !restorePlan) throw new Error("Recovery restore preview is incomplete.");
-  ctx.assertWriteAllowed(snapshot.info);
+  ctx.assertWriteAllowed(info);
 
   const record = await store.read(restorePlan.recoveryId);
   if (!record) throw new Error("That recovery record is no longer available.");
 
   // Re-measure before writing: the confirmation was bound to these
   // fingerprints, and anything else at a path is newer work.
-  const currentPlan = await readRecoveryRestorePlan(ctx, record, snapshot.info, restorePlan.targets.map((target) => target.path), execution);
-  ctx.assertWriteAllowed(snapshot.info, currentPlan.targets.map((target) => target.absolutePath));
+  const currentPlan = await readRecoveryRestorePlan(ctx, record, info, restorePlan.targets.map((target) => target.path), execution);
+  ctx.assertWriteAllowed(info, currentPlan.targets.map((target) => target.absolutePath));
   const expectedByPath = new Map(restorePlan.targets.map((target) => [target.path, target]));
   for (const target of currentPlan.targets) {
     if (target.verdict !== "restorable") {
@@ -159,7 +159,7 @@ export async function executeRecoveryRestore(
     const recorded = await readVerifiedRecordedContent(record, targetRecord, () => store.readContent(record.id, target.path));
     if (!recorded.ok) throw new Error(`Restore cancelled: ${recorded.reason}`);
     const absolutePath = target.absolutePath;
-    await resolvePathWithin(absolutePath, snapshot.info.scopePath, snapshot.info.workingCopyRoot);
+    await resolvePathWithin(absolutePath, info.scopePath, info.workingCopyRoot);
     assertRestorePathInsideRecord(record, absolutePath);
     // Write through a temporary sibling and rename, so an interrupted write
     // cannot leave a half-restored file at the real path.
@@ -169,7 +169,7 @@ export async function executeRecoveryRestore(
     output.push(`Restored ${target.path}`);
 
     for (const [name, value] of Object.entries(targetRecord.properties)) {
-      const base = await readBasePropertyNode(ctx, absolutePath, name, snapshot.info.scopePath, execution);
+      const base = await readBasePropertyNode(ctx, absolutePath, name, info.scopePath, execution);
       if (base === undefined) {
         // The property does not exist at BASE, so it was added locally and
         // the discard already removed it; putting it back would invent state.
@@ -191,7 +191,7 @@ export async function executeRecoveryRestore(
         // have to be written exactly as they were read.
         await ctx.runner.run(
           ["propset", name, "--file", propertyFile, "--depth", "empty", "--non-interactive", "--", toSvnPathArgument(absolutePath)],
-          runnerOptions(execution, { cwd: snapshot.info.scopePath, timeoutMs: 60_000, outputEncoding: "native" }),
+          runnerOptions(execution, { cwd: info.scopePath, timeoutMs: 60_000, outputEncoding: "native" }),
         );
         output.push(`Restored property ${name} on ${target.path}`);
       } finally {

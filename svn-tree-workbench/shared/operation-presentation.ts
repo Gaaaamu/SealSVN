@@ -148,7 +148,7 @@ const warningCodeByKindAndFallback = new Map<string, string>([
   ["resolve\u0000This choice overwrites one side of each conflict. Review every path before continuing.", "operation.resolve.warning.overwrites-conflict-side"],
   ["resolve\u0000Multiple working copies are resolved sequentially; a later failure cannot undo an earlier completed group.", "operation.resolve.warning.sequential-owners"],
   ["resolve\u0000Other working-copy scopes could not be scanned; only the exact verified paths above will be resolved.", "operation.resolve.warning.partial-inventory"],
-  ["resolve\u0000The local directory is preserved. Run Update afterward to receive the incoming versioned directory contents.", "operation.resolve.warning.merge-directories"],
+  ["resolve\u0000Local files are kept. Any that differ from the incoming version will show as modified.", "operation.resolve.warning.merge-directories"],
   ["delete\u0000SVN will remove clean local files and directories while scheduling their repository deletion.", "operation.delete.warning.clean-local-removed"],
   ["move\u0000Windows case-only renames use the displayed temporary path and automatically roll back if the final step fails.", "operation.move.warning.case-only-temporary-path"],
   ["rename\u0000Windows case-only renames use the displayed temporary path and automatically roll back if the final step fails.", "operation.rename.warning.case-only-temporary-path"],

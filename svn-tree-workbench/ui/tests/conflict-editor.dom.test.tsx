@@ -192,7 +192,7 @@ describe("ConflictEditor loading lifecycle", () => {
       />
     ), { api, session: {} });
 
-    const action = await rendered.findByRole("button", { name: "合并双方目录…" });
+    const action = await rendered.findByRole("button", { name: "接收传入版本，保留本地文件…" });
     expect(rendered.container.querySelector(".conflict-commandbar")).toBeNull();
     expect(rendered.container.querySelector(".conflict-save-actions")).toBeNull();
     action.click();
@@ -523,7 +523,7 @@ const resultEditorOf = (rendered: RenderResult) => (
 
 const pathRowOf = (rendered: RenderResult, path: string) => (
   [...rendered.container.querySelectorAll<HTMLButtonElement>(".conflict-path")]
-    .find((button) => button.textContent?.includes(path))!
+    .find((button) => button.title.includes(path))!
 );
 
 const undoButtonOf = (rendered: RenderResult) => (

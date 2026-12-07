@@ -35,7 +35,9 @@ export async function previewAdd(
   signal?: AbortSignal,
 ): Promise<AddPreview> {
   const selectedPaths = cleanRelativePaths(selectedPathsInput);
-  const snapshot = await ctx.status(scopeReference, signal ? { signal } : undefined, expectedIdentity);
+  const snapshot = await ctx.status(scopeReference, signal ? { signal } : undefined, expectedIdentity, {
+    targets: selectedPaths,
+  });
   ctx.assertWriteAllowed(snapshot.info);
   const incompleteDirectories = new Set(snapshot.unversionedExpansionIssues?.map((issue) => issue.path) ?? []);
   const incompleteSelections = selectedPaths.filter((selectedPath) => incompleteDirectories.has(selectedPath));
@@ -66,7 +68,7 @@ export async function previewAddExact(
   expectedIdentity?: RepositorySessionIdentity,
 ): Promise<AddPreview> {
   const selectedPaths = cleanRelativePaths(selectedPathsInput);
-  const snapshot = await ctx.status(scopeReference, undefined, expectedIdentity);
+  const snapshot = await ctx.status(scopeReference, undefined, expectedIdentity, { targets: selectedPaths });
   ctx.assertWriteAllowed(snapshot.info);
   const items = requireSelectedItems(snapshot, selectedPaths);
   for (const item of items) {
@@ -106,6 +108,7 @@ export async function executeAdd(
       preview.scopePath,
       quietExecution(execution),
       preview.repositoryIdentity,
+      { targets: preview.paths },
     );
     ctx.assertWriteAllowed(snapshot.info);
     const currentItems = requireSelectedItems(snapshot, preview.paths);

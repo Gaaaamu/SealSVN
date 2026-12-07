@@ -1,9 +1,13 @@
+import { randomUUID } from "node:crypto";
+import { lstat, mkdir, rename, rm } from "node:fs/promises";
 import os from "node:os";
+import path from "node:path";
 import { resolvePreconditionHash } from "../operation-preconditions.js";
 import { isNativePathInside, resolvePathWithin, toSvnPathArgument } from "../path-security.js";
 import { DEFAULT_CONFLICT_TEXT_LIMIT_BYTES, loadConflictDocumentFromInfoXml } from "../conflicts.js";
 import { repositoryUrlsEqual } from "../repository-url.js";
-import { MAX_SINGLE_INFO_COMMAND_OUTPUT_BYTES } from "../status-limits.js";
+import { MAX_SINGLE_INFO_COMMAND_OUTPUT_BYTES, MAX_STATUS_COMMAND_OUTPUT_BYTES } from "../status-limits.js";
+import { parseInfoFilePathsXml } from "../xml.js";
 import type { ConflictResolutionChoice, ConflictTarget, OperationPreview, WorkingCopyInfo } from "../types.js";
 import type {
   InternalConflictTarget,
@@ -70,7 +74,7 @@ export function conflictResolutionDescription(accept: ConflictResolutionChoice):
     case "working":
       return "Keeps the current working files and marks these exact conflicts as resolved.";
     case "merge-directories":
-      return "Accepts SVN's directory merge plan while preserving the unversioned local directory; run Update afterward to receive incoming files.";
+      return "Takes the incoming item that Update could not add and keeps every local file in place; local files that differ from the incoming version show as modified.";
     case "mine-conflict":
       return "Keeps the automatic merge and uses your local changes only for conflicting sections before marking them resolved.";
     case "theirs-conflict":
@@ -97,10 +101,14 @@ export async function previewResolve(
     throw new Error(`Conflict resolution requires between 1 and ${MAX_EXACT_OPERATION_TARGETS} exact targets.`);
   }
   const localExecution = credentialFreeExecution(execution);
-  const scan = await ctx.scanConflictInventory(scopeReference, localExecution);
+  const paths = cleanRelativePaths(request.paths);
+  // Taking the incoming item must see every conflict nested in a directory; any
+  // other choice reads only the selected paths.
+  const scan = request.accept === "merge-directories"
+    ? await ctx.scanConflictInventory(scopeReference, localExecution)
+    : await ctx.locateConflictTargets(scopeReference, paths, localExecution);
   ctx.assertRepositorySessionIdentity(scan.primaryInfo, expectedIdentity);
   ctx.assertWriteAllowed(scan.primaryInfo);
-  const paths = cleanRelativePaths(request.paths);
   const absolutePaths = await Promise.all(paths.map((itemPath) =>
     resolvePathWithin(itemPath, scan.primaryInfo.scopePath, scan.primaryInfo.workingCopyRoot)));
   const selectedTargets = absolutePaths.map((absolutePath, index) => {
@@ -117,14 +125,14 @@ export async function previewResolve(
   assertNonWorkingResolutionIsUnambiguous(request.accept, selectedTargets);
   if (request.accept === "merge-directories") {
     if (selectedTargets.length !== 1) {
-      throw new Error("Merge directories requires exactly one conflicted directory.");
+      throw new Error("Taking the incoming item requires exactly one conflicted path.");
     }
     const selectedDirectory = selectedTargets[0]!.absolutePath;
     if (scan.targets.some((candidate) => (
       !nativePathsEqual(candidate.absolutePath, selectedDirectory)
       && isNativePathInside(selectedDirectory, candidate.absolutePath)
     ))) {
-      throw new Error("Merge directories is unavailable while the selected directory contains another conflict.");
+      throw new Error("Taking the incoming item is unavailable while the selected directory contains another conflict.");
     }
     await assertMergeDirectoriesTarget(ctx, selectedTargets[0]!, localExecution);
   }
@@ -182,7 +190,7 @@ export async function previewResolve(
     warnings: [
       ...(destructiveChoice ? ["This choice overwrites one side of each conflict. Review every path before continuing."] : []),
       ...(request.accept === "merge-directories"
-        ? ["The local directory is preserved. Run Update afterward to receive the incoming versioned directory contents."]
+        ? ["Local files are kept. Any that differ from the incoming version will show as modified."]
         : []),
       ...(ownerPaths.length > 1 ? ["Multiple working copies are resolved sequentially; a later failure cannot undo an earlier completed group."] : []),
       ...(scan.inventory.state === "partial" ? ["Other working-copy scopes could not be scanned; only the exact verified paths above will be resolved."] : []),
@@ -200,7 +208,13 @@ export async function executeResolve(
 ) {
   if (!preview.resolveTargets?.length) throw new Error("Conflict resolution preview is incomplete.");
   const localExecution = credentialFreeExecution(execution);
-  const scan = await ctx.scanConflictInventory(preview.scopePath, localExecution);
+  const scan = request.accept === "merge-directories"
+    ? await ctx.scanConflictInventory(preview.scopePath, localExecution)
+    : await ctx.locateConflictTargets(
+        preview.scopePath,
+        preview.resolveTargets.map((target) => target.path),
+        localExecution,
+      );
   if (
     !nativePathsEqual(scan.primaryInfo.scopePath, info.scopePath) ||
     !nativePathsEqual(scan.primaryInfo.workingCopyRoot, info.workingCopyRoot) ||
@@ -272,7 +286,7 @@ export async function executeResolve(
       !nativePathsEqual(candidate.absolutePath, selectedDirectory)
       && isNativePathInside(selectedDirectory, candidate.absolutePath)
     ))) {
-      throw new Error("Merge directories was cancelled because the directory now contains another conflict.");
+      throw new Error("Taking the incoming item was cancelled because the directory now contains another conflict.");
     }
   }
 
@@ -301,14 +315,7 @@ export async function executeResolve(
       ...(group.paths[0] ? { currentPath: group.paths[0] } : {}),
     });
     const groupOutput = request.accept === "merge-directories"
-      ? await ctx.runPathOperation(
-          "revert",
-          ["--depth", "infinity"],
-          group.ownerInfo.workingCopyRoot,
-          group.absolutePaths,
-          180_000,
-          localExecution,
-        )
+      ? await takeIncomingKeepingLocalFiles(ctx, group.ownerInfo, group.absolutePaths, localExecution)
       : await ctx.runPathOperation(
           "resolve",
           ["--accept", request.accept, "--depth", "empty"],
@@ -345,7 +352,7 @@ async function assertMergeDirectoriesTarget(
     || target.target.propertyStatus === "conflicted"
     || !target.target.treeConflicted
   ) {
-    throw new Error("Merge directories requires one pure directory tree conflict.");
+    throw new Error("Taking the incoming item requires one pure tree conflict.");
   }
   const result = await ctx.runner.run(
     ["info", "--xml", "--depth", "empty", "--non-interactive", "--", toSvnPathArgument(target.absolutePath)],
@@ -370,10 +377,76 @@ async function assertMergeDirectoriesTarget(
     || treeConflict?.operation !== "update"
     || treeConflict.action !== "add"
     || treeConflict.reason !== "unversioned"
-    || treeConflict.kind !== "dir"
   ) {
     throw new Error(
-      "Merge directories is only available when Update adds a directory over one unversioned local directory.",
+      "Taking the incoming item is only available when Update adds an item over an unversioned local one.",
     );
   }
+}
+
+/**
+ * Finishes an Update that stopped at an unversioned local item: the incoming
+ * item becomes versioned, as `svn update --force` would have made it, and
+ * every local file keeps its bytes. SVN's revert writes the incoming text
+ * over any file it finds, so the local files under the target are moved
+ * aside first and put back afterwards; a file whose content differs from
+ * the incoming version then reads as a local modification.
+ */
+async function takeIncomingKeepingLocalFiles(
+  ctx: OperationContext,
+  ownerInfo: WorkingCopyInfo,
+  absolutePaths: readonly string[],
+  execution: SvnExecutionOptions,
+): Promise<string> {
+  const holdingDirectory = path.join(ownerInfo.workingCopyRoot, `.sealsvn-kept-${randomUUID()}`);
+  const heldFiles: { original: string; held: string }[] = [];
+  let output = "";
+  let failure: unknown;
+  try {
+    for (const absolutePath of absolutePaths) {
+      const result = await ctx.runner.run(
+        ["info", "--xml", "--depth", "infinity", "--non-interactive", "--", toSvnPathArgument(absolutePath)],
+        {
+          cwd: ownerInfo.workingCopyRoot,
+          timeoutMs: 120_000,
+          maxOutputBytes: MAX_STATUS_COMMAND_OUTPUT_BYTES,
+          ...(execution.signal ? { signal: execution.signal } : {}),
+        },
+      );
+      for (const original of parseInfoFilePathsXml(result.stdout, ownerInfo.workingCopyRoot)) {
+        const stats = await lstat(original).catch(() => undefined);
+        if (!stats?.isFile()) continue;
+        if (!heldFiles.length) await mkdir(holdingDirectory);
+        const held = path.join(holdingDirectory, String(heldFiles.length));
+        await rename(original, held);
+        heldFiles.push({ original, held });
+      }
+    }
+    output = await ctx.runPathOperation(
+      "revert",
+      ["--depth", "infinity"],
+      ownerInfo.workingCopyRoot,
+      absolutePaths,
+      180_000,
+      execution,
+    );
+  } catch (error) {
+    failure = error;
+  }
+  const unrestored: string[] = [];
+  for (const { original, held } of heldFiles) {
+    try {
+      await mkdir(path.dirname(original), { recursive: true });
+      await rm(original, { force: true });
+      await rename(held, original);
+    } catch {
+      unrestored.push(`${held} -> ${original}`);
+    }
+  }
+  if (unrestored.length) {
+    throw new Error(`Some local files could not be put back; they are kept here: ${unrestored.join("; ")}`);
+  }
+  if (heldFiles.length) await rm(holdingDirectory, { recursive: true, force: true });
+  if (failure) throw failure;
+  return output;
 }

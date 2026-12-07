@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { OperationPreview, StatusSnapshot, WorkingCopyInfo } from "../types.js";
+import type { OperationPreview, WorkingCopyInfo } from "../types.js";
 import type {
   OperationContext,
   OperationRequestOf,
@@ -18,11 +18,11 @@ export async function previewBranchTag(
   ctx: OperationContext,
   common: PreviewCommon,
   request: OperationRequestOf<"branch" | "tag">,
-  snapshot: StatusSnapshot,
+  info: WorkingCopyInfo,
   execution: SvnExecutionOptions,
 ): Promise<OperationPreview> {
   const plan = await ctx.branchMerge.prepareCopy(
-    { repositoryRoot: snapshot.info.repositoryRoot, repositoryUuid: snapshot.info.repositoryUuid },
+    { repositoryRoot: info.repositoryRoot, repositoryUuid: info.repositoryUuid },
     request,
     {
       ...(execution.signal ? { signal: execution.signal } : {}),
@@ -38,8 +38,8 @@ export async function previewBranchTag(
   const stored: StoredOperationPreview = {
     ...common,
     kind: request.kind,
-    scopePath: snapshot.info.scopePath,
-    repositoryUuid: snapshot.info.repositoryUuid,
+    scopePath: info.scopePath,
+    repositoryUuid: info.repositoryUuid,
     request: {
       kind: request.kind,
       sourceUrl: plan.sourceUrl,

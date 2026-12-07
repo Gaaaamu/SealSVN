@@ -73,13 +73,19 @@ export function routeConflict(document: {
   const classification = document.classification;
 
   if (classification === "tree" || (aspectSet.has("tree") && !aspectSet.has("text") && !aspectSet.has("property"))) {
-    const mergeDirectories = document.treeConflicts.length === 1
-      && document.aspects.length === 1
-      && document.aspects[0] === "tree"
-      && document.treeConflicts[0]?.operation === "update"
-      && document.treeConflicts[0]?.action === "add"
-      && document.treeConflicts[0]?.reason === "unversioned"
-      && document.treeConflicts[0]?.kind === "dir";
+    if (isObstructedUpdateAdd(document)) {
+      // Update stopped because an unversioned local item sat where the
+      // incoming one goes. Keeping the "current tree state" would leave the
+      // incoming item scheduled for deletion, so the only offer is to take it
+      // in and keep the local files.
+      return {
+        route: "tree",
+        reasonKey: "conflict.route.obstructedReason",
+        mergeEditor: false,
+        options: [MERGE_DIRECTORIES_OPTION],
+        needsExternalTool: false,
+      };
+    }
     return {
       route: "tree",
       reasonKey: "conflict.route.treeReason",
@@ -87,7 +93,6 @@ export function routeConflict(document: {
       // A tree conflict is a local-action/incoming-action pair; the resolution
       // has to be described before it is chosen, not applied blindly.
       options: [
-        ...(mergeDirectories ? [MERGE_DIRECTORIES_OPTION] : []),
         { ...WORKING_OPTION, labelKey: "conflict.route.option.workingTree", consequenceKey: "conflict.route.option.workingTreeHint" },
       ],
       needsExternalTool: false,
@@ -130,6 +135,22 @@ export function routeConflict(document: {
     // tool": SealSVN cannot merge it and does not pretend to.
     needsExternalTool: binarySide,
   };
+}
+
+/**
+ * An Update that found an unversioned file or folder where it was adding one:
+ * the one tree conflict that "take incoming, keep local files" resolves.
+ */
+export function isObstructedUpdateAdd(document: {
+  aspects: readonly string[];
+  treeConflicts: readonly { operation?: string; action?: string; reason?: string }[];
+}): boolean {
+  return document.aspects.length === 1
+    && document.aspects[0] === "tree"
+    && document.treeConflicts.length === 1
+    && document.treeConflicts[0]?.operation === "update"
+    && document.treeConflicts[0]?.action === "add"
+    && document.treeConflicts[0]?.reason === "unversioned";
 }
 
 /** Summarises what is known about one side, without reading its bytes. */

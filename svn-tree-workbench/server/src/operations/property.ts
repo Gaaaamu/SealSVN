@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import os from "node:os";
 import { propertyDeletePreconditionHash, propertySetPreconditionHash } from "../operation-preconditions.js";
-import type { OperationPreview, StatusSnapshot, WorkingCopyInfo } from "../types.js";
+import type { OperationPreview, WorkingCopyInfo } from "../types.js";
 import type {
   OperationContext,
   OperationRequestOf,
@@ -47,7 +47,7 @@ export async function previewProperty(
   ctx: OperationContext,
   common: PreviewCommon,
   request: OperationRequestOf<"property-set" | "property-delete">,
-  snapshot: StatusSnapshot,
+  info: WorkingCopyInfo,
   execution: SvnExecutionOptions,
 ): Promise<OperationPreview> {
   if (!request.paths.length || request.paths.length > MAX_EXACT_OPERATION_TARGETS) {
@@ -57,11 +57,11 @@ export async function previewProperty(
   if (!propertyName || propertyName.length > 1024 || /[\0\r\n]/u.test(propertyName)) {
     throw new Error("SVN property name is invalid.");
   }
-  const resolved = await resolveOperationPaths(ctx, snapshot.info, request.paths);
-  const localState = await localStructureFingerprint(ctx, snapshot.info, resolved.absolutePaths, quietExecution(execution));
+  const resolved = await resolveOperationPaths(ctx, info, request.paths);
+  const localState = await localStructureFingerprint(ctx, info, resolved.absolutePaths, quietExecution(execution));
   const currentProperties = await Promise.all(resolved.absolutePaths.map((absolutePath) =>
     ctx.inspectionTools.listProperties(absolutePath, {
-      cwd: snapshot.info.scopePath,
+      cwd: info.scopePath,
       ...(execution.signal ? { signal: execution.signal } : {}),
       ...(execution.credentials ? { credentials: execution.credentials } : {}),
     })));
@@ -76,7 +76,7 @@ export async function previewProperty(
     const stored: StoredOperationPreview = {
       ...common,
       kind: "property-delete",
-      scopePath: snapshot.info.scopePath,
+      scopePath: info.scopePath,
       request: { kind: "property-delete", paths: resolved.paths, name: propertyName },
       preconditionHash,
       propertyTargets: resolved.absolutePaths,
@@ -86,8 +86,8 @@ export async function previewProperty(
       details: [
         { label: "Property", value: propertyName },
         { label: "Targets", value: `${resolved.paths.length} exact path(s)` },
-        { label: "Working copy scope", value: snapshot.info.scopePath },
-        { label: "Working copy root", value: snapshot.info.workingCopyRoot },
+        { label: "Working copy scope", value: info.scopePath },
+        { label: "Working copy root", value: info.workingCopyRoot },
       ],
       warnings: ["This changes working-copy properties only; commit the property changes separately."],
     };
@@ -114,7 +114,7 @@ export async function previewProperty(
     const stored: StoredOperationPreview = {
       ...common,
       kind: "property-set",
-      scopePath: snapshot.info.scopePath,
+      scopePath: info.scopePath,
       request: { kind: "property-set", paths: resolved.paths, name: propertyName, value: "", valueEncoding },
       preconditionHash,
       propertyBytes,
@@ -127,8 +127,8 @@ export async function previewProperty(
         { label: "Value", value: valueReview },
         { label: "Value bytes", value: String(propertyBytes.length) },
         { label: "Value SHA-256", value: valueSha256 },
-        { label: "Working copy scope", value: snapshot.info.scopePath },
-        { label: "Working copy root", value: snapshot.info.workingCopyRoot },
+        { label: "Working copy scope", value: info.scopePath },
+        { label: "Working copy root", value: info.workingCopyRoot },
       ],
       warnings: [
         "This changes working-copy properties only; commit the property changes separately.",

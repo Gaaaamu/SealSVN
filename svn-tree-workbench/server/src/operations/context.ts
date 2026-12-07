@@ -173,7 +173,7 @@ export interface OperationContext {
     scopeReference: string,
     executionInput?: SvnExecutionInput,
     expectedIdentity?: RepositorySessionIdentity,
-    options?: { expandUnversioned?: boolean },
+    options?: { expandUnversioned?: boolean; targets?: readonly string[]; targetDepth?: "empty" | "immediates" },
   ): Promise<StatusSnapshot>;
   isPathWriteProtected(candidate: string): boolean;
   assertWriteAllowed(info: WorkingCopyInfo, targets?: readonly string[]): void;
@@ -194,6 +194,13 @@ export interface OperationContext {
   ): Promise<string>;
   scanConflictInventory(
     scopeReference: string,
+    execution?: SvnExecutionOptions,
+    expectedIdentity?: RepositorySessionIdentity,
+  ): Promise<InternalConflictInventory>;
+  /** The conflict inventory of exact paths; see `locateConflictTargets`. */
+  locateConflictTargets(
+    scopeReference: string,
+    references: readonly string[],
     execution?: SvnExecutionOptions,
     expectedIdentity?: RepositorySessionIdentity,
   ): Promise<InternalConflictInventory>;

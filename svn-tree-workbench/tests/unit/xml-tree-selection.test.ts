@@ -71,6 +71,39 @@ describe("SVN XML parsing", () => {
     expect(snapshot.hash).toMatch(/^[a-f0-9]{64}$/);
   });
 
+  it("resolves move paths against the target each entry was reported under", async () => {
+    const scope = await mkdtemp(path.join(os.tmpdir(), "svn-tree-status-move-"));
+    temporaryPaths.push(scope);
+    const directory = path.join(scope, "d");
+    const moved = path.join(directory, "e", "new.txt");
+    const source = path.join(directory, "e", "x.txt");
+    await mkdir(path.dirname(moved), { recursive: true });
+    await writeFile(moved, "moved", "utf8");
+    const info = {
+      scopePath: scope,
+      workingCopyRoot: scope,
+      repositoryRoot: "file:///repo",
+      repositoryUrl: "file:///repo/trunk",
+      repositoryUuid: "uuid",
+      revision: 5,
+    };
+    // As SVN 1.15 writes them: relative to a file target itself, or to a
+    // directory target, when that target is not the working-copy root.
+    const xml = `<status>
+      <target path="${moved}">
+        <entry path="${moved}"><wc-status item="added" props="none" copied="true" moved-from="..${path.sep}..${path.sep}..${path.sep}old.txt" /></entry>
+      </target>
+      <target path="${directory}">
+        <entry path="${source}"><wc-status item="deleted" props="none" revision="5" moved-to="..${path.sep}moved.txt" /></entry>
+      </target>
+    </status>`;
+    const snapshot = await parseStatusXml(xml, info);
+    expect(snapshot.items).toEqual([
+      expect.objectContaining({ path: "d/e/new.txt", movedFrom: "old.txt" }),
+      expect.objectContaining({ path: "d/e/x.txt", movedTo: "moved.txt" }),
+    ]);
+  });
+
   it("fingerprints verbose status semantically while retaining switched and mixed-revision state", async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), "svn-tree-status-structure-"));
     temporaryPaths.push(root);

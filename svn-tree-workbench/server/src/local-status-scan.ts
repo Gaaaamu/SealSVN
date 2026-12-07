@@ -1,7 +1,10 @@
+import { lstat } from "node:fs/promises";
 import path from "node:path";
-import { toSvnPathArgument } from "./path-security.js";
+import { chunkCommandPaths, nativePathKey, nativePathsEqual } from "./operations/shared.js";
+import { isNativePathInside, toSvnPathArgument } from "./path-security.js";
 import { LOCAL_STATUS_TIMEOUT_MS, MAX_STATUS_COMMAND_OUTPUT_BYTES } from "./status-limits.js";
 import { SvnCommandError, type SvnRunResult, type SvnRunnerClient } from "./svn-runner.js";
+import type { WorkingCopyInfo } from "./types.js";
 
 /**
  * The plain local scan `svn status --xml --ignore-externals` of one scope.
@@ -122,4 +125,114 @@ export function runLocalStatusScan(
       },
     );
   });
+}
+
+/** Past this many targets one scope scan is cheaper than the narrow commands. */
+export const MAX_TARGETED_STATUS_PATHS = 512;
+
+/**
+ * Whether a directory between `target` and the working-copy root (the root
+ * itself excluded) holds its own `.svn`: an external or a nested checkout.
+ * The scope scan never enters those, while a status naming a path inside one
+ * would read that other working copy.
+ */
+async function crossesNestedWorkingCopy(
+  workingCopyRoot: string,
+  target: string,
+  known: Map<string, boolean>,
+): Promise<boolean> {
+  for (
+    let current = path.resolve(target);
+    isNativePathInside(workingCopyRoot, current) && !nativePathsEqual(current, workingCopyRoot);
+    current = path.dirname(current)
+  ) {
+    const key = nativePathKey(current);
+    let nested = known.get(key);
+    if (nested === undefined) {
+      nested = await lstat(path.join(current, ".svn")).then(() => true, () => false);
+      known.set(key, nested);
+    }
+    if (nested) return true;
+  }
+  return false;
+}
+
+/**
+ * The local status of exact targets, for a caller that reads nothing else of
+ * the scope: one operation on a few files must not wait for SVN to stat every
+ * file of a large working copy.
+ *
+ * Each target is read at `depth` (omitted: SVN's own default, the whole
+ * subtree, as the scope scan reads it) and every directory from its parent up
+ * to the scope at depth empty, so an added, deleted or unversioned ancestor is
+ * reported exactly as the scope scan would report it. A path inside an
+ * unversioned directory is not reported by SVN at all; its unversioned
+ * ancestor is, as in the scope scan.
+ *
+ * Returns one `svn status --xml` document per command, or `undefined` when the
+ * narrow commands cannot stand in for the scope scan (a default-depth target
+ * that is the scope itself, a path in an external or nested checkout, a path
+ * SVN refuses, too many targets); the caller then runs the scope scan.
+ */
+export async function runTargetedStatusScan(
+  runner: SvnRunnerClient,
+  info: WorkingCopyInfo,
+  absoluteTargets: readonly string[],
+  options: { signal?: AbortSignal; depth?: "empty" | "immediates" } = {},
+): Promise<string[] | undefined> {
+  const { signal, depth } = options;
+  if (!absoluteTargets.length || absoluteTargets.length > MAX_TARGETED_STATUS_PATHS) return undefined;
+  const targets = new Map<string, string>();
+  for (const target of absoluteTargets) {
+    const resolved = path.resolve(target);
+    if (!isNativePathInside(info.scopePath, resolved)) return undefined;
+    if (!depth && nativePathsEqual(resolved, info.scopePath)) return undefined;
+    targets.set(nativePathKey(resolved), resolved);
+  }
+  const known = new Map<string, boolean>();
+  const ancestors = new Map<string, string>();
+  for (const target of targets.values()) {
+    if (await crossesNestedWorkingCopy(info.workingCopyRoot, target, known)) return undefined;
+    for (
+      let parent = path.dirname(target);
+      isNativePathInside(info.scopePath, parent);
+      parent = path.dirname(parent)
+    ) {
+      const key = nativePathKey(parent);
+      if (!targets.has(key)) ancestors.set(key, parent);
+      if (nativePathsEqual(parent, info.scopePath)) break;
+    }
+  }
+
+  const commands = [
+    ...chunkCommandPaths([...targets.values()]).map((chunk) => ({ depth, chunk })),
+    ...chunkCommandPaths([...ancestors.values()]).map((chunk) => ({ depth: "empty" as const, chunk })),
+  ];
+  const outputs: string[] = [];
+  try {
+    for (const command of commands) {
+      const result = await runner.run(
+        [
+          "status",
+          "--xml",
+          "--ignore-externals",
+          ...(command.depth ? ["--depth", command.depth] : []),
+          "--non-interactive",
+          "--",
+          ...command.chunk.map(toSvnPathArgument),
+        ],
+        {
+          cwd: info.scopePath,
+          timeoutMs: LOCAL_STATUS_TIMEOUT_MS,
+          maxOutputBytes: MAX_STATUS_COMMAND_OUTPUT_BYTES,
+          ...(signal ? { signal } : {}),
+        },
+      );
+      outputs.push(result.stdout);
+    }
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return undefined;
+  }
+  return outputs;
 }

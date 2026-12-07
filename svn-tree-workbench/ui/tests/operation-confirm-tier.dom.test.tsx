@@ -108,17 +108,17 @@ describe("OperationConfirmDialog confirmation tiers", () => {
   it("presents a directory merge as one short action and one next step, without raw parameters or repeated counts", () => {
     document.documentElement.lang = "zh-CN";
     const details = [{ id: "accept" as const, label: "Accept", value: "merge-directories" }, { id: "selection" as const, label: "Selection", value: "1 exact conflicted path(s)" }];
-    const warnings = ["The local directory is preserved. Run Update afterward to receive the incoming versioned directory contents."];
+    const warnings = ["Local files are kept. Any that differ from the incoming version will show as modified."];
     renderConfirm(preview({
       kind: "resolve", paths: ["Docs/Audio"], details, warnings,
       plan: plan({ kind: "resolve", risks: [], confirmationTier: "in-task" }),
       presentation: createOperationPresentation("resolve", "Confirm Conflict Resolution", "", details, warnings),
     }));
 
-    expect(screen.getByRole("heading", { name: "合并目录" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "合并目录" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "接收传入版本并保留本地文件" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "接收传入版本并保留本地文件" })).toBeTruthy();
     expect(screen.getAllByText("Docs/Audio")).toHaveLength(1);
-    expect(screen.getAllByText("保留本地目录，完成后请更新。")).toHaveLength(1);
+    expect(screen.getAllByText("本地文件原样保留，内容与传入版本不同的会显示为已修改。")).toHaveLength(1);
     expect(screen.queryByText("merge-directories")).toBeNull();
     expect(screen.queryByText("1 个精确路径")).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
@@ -129,7 +129,7 @@ describe("OperationConfirmDialog confirmation tiers", () => {
     document.documentElement.lang = "en-US";
     renderConfirm(preview({ kind: "resolve", details: [{ id: "accept", label: "Accept", value: "merge-directories" }] }));
     expect(document.querySelector(".operation-confirm--danger")).toBeNull();
-    expect(screen.getByRole("button", { name: "Merge directories" }).hasAttribute("disabled")).toBe(false);
+    expect(screen.getByRole("button", { name: "Take incoming, keep local files" }).hasAttribute("disabled")).toBe(false);
   });
 
   it("keeps destructive and partial-scan consequences once and names the selected resolution", () => {

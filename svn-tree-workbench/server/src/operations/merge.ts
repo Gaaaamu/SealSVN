@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { mergePreconditionHash } from "../operation-preconditions.js";
 import { resolvePathWithin, toRelativeDisplayPath, toSvnPathArgument } from "../path-security.js";
-import type { OperationPreview, StatusSnapshot, WorkingCopyInfo } from "../types.js";
+import type { OperationPreview, WorkingCopyInfo } from "../types.js";
 import { parseStatusXml, statusStructureFingerprint } from "../xml.js";
 import type {
   OperationContext,
@@ -60,20 +60,20 @@ export async function previewMerge(
   ctx: OperationContext,
   common: PreviewCommon,
   request: OperationRequestOf<"merge">,
-  snapshot: StatusSnapshot,
+  info: WorkingCopyInfo,
   execution: SvnExecutionOptions,
 ): Promise<OperationPreview> {
   const targetPathReference = request.targetPath ?? ".";
-  const targetPath = await resolvePathWithin(targetPathReference, snapshot.info.scopePath, snapshot.info.workingCopyRoot);
-  ctx.assertWriteAllowed(snapshot.info, [targetPath]);
+  const targetPath = await resolvePathWithin(targetPathReference, info.scopePath, info.workingCopyRoot);
+  ctx.assertWriteAllowed(info, [targetPath]);
   const targetDetails = await lstat(targetPath);
   if (!targetDetails.isDirectory()) throw new Error("Merge target must be a versioned directory.");
   // Validate the target before invoking SVN. Some SVN clients refresh
   // harmless working-copy metadata during `merge --dry-run`, so the
   // approval fingerprint is captured again after the dry run below.
-  await mergeTargetFingerprint(ctx, snapshot.info, targetPath, quietExecution(execution));
+  await mergeTargetFingerprint(ctx, info, targetPath, quietExecution(execution));
   const plan = await ctx.branchMerge.prepareMerge(
-    { repositoryRoot: snapshot.info.repositoryRoot, repositoryUuid: snapshot.info.repositoryUuid },
+    { repositoryRoot: info.repositoryRoot, repositoryUuid: info.repositoryUuid },
     { sourceUrl: request.sourceUrl, targetPath, revisionRange: request.revisionRange },
     {
       ...(execution.signal ? { signal: execution.signal } : {}),
@@ -84,8 +84,8 @@ export async function previewMerge(
     ...(execution.signal ? { signal: execution.signal } : {}),
     ...(execution.credentials ? { credentials: execution.credentials } : {}),
   });
-  const targetState = await mergeTargetFingerprint(ctx, snapshot.info, targetPath, quietExecution(execution));
-  const relativeTarget = toRelativeDisplayPath(snapshot.info.scopePath, targetPath);
+  const targetState = await mergeTargetFingerprint(ctx, info, targetPath, quietExecution(execution));
+  const relativeTarget = toRelativeDisplayPath(info.scopePath, targetPath);
   const preconditionHash = mergePreconditionHash({
     planStateToken: plan.stateToken,
     targetState,
@@ -93,12 +93,12 @@ export async function previewMerge(
     conflicted: dryRun.conflicted,
   });
   const dryRunOutput = [dryRun.stdout.trim(), dryRun.stderr.trim()].filter(Boolean).join(os.EOL);
-  const affectedPaths = await mergeAffectedPaths(ctx, snapshot.info, targetPath, dryRunOutput);
+  const affectedPaths = await mergeAffectedPaths(ctx, info, targetPath, dryRunOutput);
   const stored: StoredOperationPreview = {
     ...common,
     kind: "merge",
-    scopePath: snapshot.info.scopePath,
-    repositoryUuid: snapshot.info.repositoryUuid,
+    scopePath: info.scopePath,
+    repositoryUuid: info.repositoryUuid,
     request: {
       kind: "merge",
       sourceUrl: plan.sourceUrl,
@@ -116,8 +116,8 @@ export async function previewMerge(
     details: [
       { label: "Source", value: plan.sourceUrl },
       { label: "Revision range", value: `r${plan.startRevision}:r${plan.endRevision}` },
-      { label: "Working copy scope", value: snapshot.info.scopePath },
-      { label: "Working copy root", value: snapshot.info.workingCopyRoot },
+      { label: "Working copy scope", value: info.scopePath },
+      { label: "Working copy root", value: info.workingCopyRoot },
       { label: "Absolute merge target", value: targetPath },
       { label: "Affected paths", value: String(affectedPaths.length) },
       { label: "Dry-run SHA-256", value: dryRun.outputSha256 },
