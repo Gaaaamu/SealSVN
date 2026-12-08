@@ -297,8 +297,8 @@ internal static class PortableLauncher
                 else {
                     var old = PortableInstall.SiblingPath(target, "old");
                     try { Directory.Move(target, old); }
-                    catch (IOException) { throw UpdateBlocked(build); }
-                    catch (UnauthorizedAccessException) { throw UpdateBlocked(build); }
+                    catch (IOException) { throw UpdateBlocked(build, target); }
+                    catch (UnauthorizedAccessException) { throw UpdateBlocked(build, target); }
                     try { Directory.Move(staging, target); }
                     catch { Directory.Move(old, target); throw; }
                     PortableInstall.DeleteWithRetry(old, 30);
@@ -311,9 +311,10 @@ internal static class PortableLauncher
         }
     }
 
-    private static PortableException UpdateBlocked(string build)
+    private static PortableException UpdateBlocked(string build, string directory)
     {
-        return new PortableException("PORTABLE_UPDATE_BLOCKED", PortableInstall.Text("updateBlockedCli", "version", PortableInstall.VersionOf(build)));
+        return new PortableException("PORTABLE_UPDATE_BLOCKED", PortableInstall.Text("updateBlockedCli",
+            "version", PortableInstall.VersionOf(build), "holders", PortableInstall.DescribeRunningInline(directory, -1)));
     }
 
     /// Earlier releases extracted every call into %TEMP%. Remove only those
@@ -353,7 +354,7 @@ internal static class PortableLauncher
                         throw new PortableException("PORTABLE_INSTALL_UNAVAILABLE", PortableInstall.Text("notEmpty", "path", directory));
                     }
                     // Never replace files under a running old version and never stop it.
-                    if (PortableInstall.HasMarker(directory) && PortableInstall.RunningFrom(directory, -1).Count > 0) throw UpdateBlocked(build);
+                    if (PortableInstall.HasMarker(directory) && PortableInstall.RunningFrom(directory, -1).Count > 0) throw UpdateBlocked(build, directory);
                 }
                 if (mode == Mode.Gui) PortableDialogs.RunWithProgress(PortableInstall.Text("preparing"), () => Install(directory, build));
                 else Install(directory, build);
@@ -436,7 +437,8 @@ internal static class PortableLauncher
             catch (PortableException error) {
                 if (mode != Mode.Gui) throw;
                 if (error.Code == "PORTABLE_UPDATE_BLOCKED") {
-                    if (PortableDialogs.RetryUpdate(PortableInstall.Text("updateBlocked", "version", PortableInstall.VersionOf(build)))) continue;
+                    if (PortableDialogs.RetryUpdate(PortableInstall.Text("updateBlocked",
+                        "version", PortableInstall.VersionOf(build), "holders", PortableInstall.DescribeRunningAsList(directory, -1)))) continue;
                     if (inAppUpdate) StartInstalled(directory);
                     return 0;
                 }

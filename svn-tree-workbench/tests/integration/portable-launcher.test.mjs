@@ -76,7 +76,10 @@ async function launcher(payload, version, name) {
   const workDirectory = path.join(root, `build-${name}`);
   await mkdir(workDirectory);
   const target = path.join(root, `${name}.exe`);
-  const { build } = await compilePortableLauncher({ projectRoot: project, payload, version, target, workDirectory, optimize: false, windows });
+  // Product name as in a release, so the launcher is seen through when naming who runs SealSVN.
+  const assemblyInfo = path.join(workDirectory, "AssemblyInfo.cs");
+  await writeFile(assemblyInfo, 'using System.Reflection;\n[assembly: AssemblyProduct("SealSVN")]\n');
+  const { build } = await compilePortableLauncher({ projectRoot: project, payload, version, target, workDirectory, assemblyInfo, optimize: false, windows });
   return { executable: target, build };
 }
 
@@ -307,6 +310,8 @@ $archive.Dispose()
       const blocked = await invoke(["call"], directory, v2.executable);
       expect(blocked.code).toBe(1);
       expect(JSON.parse(blocked.stdout).error.code).toBe("PORTABLE_UPDATE_BLOCKED");
+      // Names the program behind the running command (here the test runner), not a generic "processes".
+      expect(JSON.parse(blocked.stdout).error.message).toContain(path.basename(process.execPath));
       expect(blocked.stderr).toMatch(/PORTABLE_UPDATE_BLOCKED/u);
       const mcp = await invoke(["mcp"], directory, v2.executable);
       expect(mcp.code).toBe(1);
@@ -387,7 +392,9 @@ $archive.Dispose()
     const lines = createInterface({ input: holder.stdout });
     await once(lines, "line");
     try {
-      expect(await uninstall("uninstall-running")).toMatchObject({ code: 3, outcome: "running" });
+      const refused = await uninstall("uninstall-running");
+      expect(refused).toMatchObject({ code: 3, outcome: "running" });
+      expect(refused.message).toContain(path.basename(process.execPath));
       expect(await json(path.join(appOf(directory), MARKER))).toMatchObject({ build: v1.build });
       expect(await exists(path.join(directory, "portable.json"))).toBe(true);
     } finally {

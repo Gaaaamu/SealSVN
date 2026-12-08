@@ -45,6 +45,11 @@ internal static class PortableUninstaller
         return code;
     }
 
+    private static string Running(string target)
+    {
+        return PortableInstall.Text("uninstallRunning", "holders", PortableInstall.DescribeRunningAsList(target, Process.GetCurrentProcess().Id));
+    }
+
     private static string Option(string[] args, string name)
     {
         for (int index = 0; index + 1 < args.Length; index++) if (args[index] == name) return args[index + 1];
@@ -90,10 +95,10 @@ internal static class PortableUninstaller
         var state = PortableInstall.StateDirectory();
         Mutex mutex;
         try { mutex = PortableInstall.Lock(target, 60000); }
-        catch (PortableException) { return Finish(3, "running", PortableInstall.Text("uninstallRunning"), MessageBoxIcon.Warning); }
+        catch (PortableException) { return Finish(3, "running", Running(target), MessageBoxIcon.Warning); }
         try {
             if (PortableInstall.RunningFrom(target, Process.GetCurrentProcess().Id).Count > 0) {
-                return Finish(3, "running", PortableInstall.Text("uninstallRunning"), MessageBoxIcon.Warning);
+                return Finish(3, "running", Running(target), MessageBoxIcon.Warning);
             }
             if (!quiet && MessageBox.Show(PortableInstall.Text("uninstallConfirm", "path", target, "stateDirectory", state), "SealSVN",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) {
@@ -103,8 +108,8 @@ internal static class PortableUninstaller
             // file still in use never leaves a half-deleted program directory.
             var removing = PortableInstall.SiblingPath(target, "removing");
             try { Directory.Move(target, removing); }
-            catch (IOException) { return Finish(3, "running", PortableInstall.Text("uninstallRunning"), MessageBoxIcon.Warning); }
-            catch (UnauthorizedAccessException) { return Finish(3, "running", PortableInstall.Text("uninstallRunning"), MessageBoxIcon.Warning); }
+            catch (IOException) { return Finish(3, "running", Running(target), MessageBoxIcon.Warning); }
+            catch (UnauthorizedAccessException) { return Finish(3, "running", Running(target), MessageBoxIcon.Warning); }
             // A leftover detached sibling is removed by the next portable start.
             PortableInstall.DeleteWithRetry(removing, 50);
             // Last, so an empty record home (the default parent) is removed too.

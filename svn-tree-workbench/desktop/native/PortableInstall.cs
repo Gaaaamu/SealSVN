@@ -2,6 +2,7 @@
 // C# 5 / .NET Framework 4: no string interpolation or null-conditional operators.
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Reflection;
@@ -36,6 +37,19 @@ internal static class PortableInstall
     private static extern bool QueryFullProcessImageName(IntPtr process, int flags, StringBuilder name, ref int size);
     [DllImport("kernel32.dll")]
     private static extern bool CloseHandle(IntPtr handle);
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct ProcessEntry
+    {
+        public int Size; public int Usage; public int ProcessId; public IntPtr DefaultHeapId; public int ModuleId;
+        public int Threads; public int ParentProcessId; public int BasePriority; public int Flags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string ExeFile;
+    }
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr CreateToolhelp32Snapshot(uint flags, int processId);
+    [DllImport("kernel32.dll", EntryPoint = "Process32FirstW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool Process32First(IntPtr snapshot, ref ProcessEntry entry);
+    [DllImport("kernel32.dll", EntryPoint = "Process32NextW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool Process32Next(IntPtr snapshot, ref ProcessEntry entry);
 
     // ---- Locations -------------------------------------------------------
 
@@ -192,20 +206,126 @@ internal static class PortableInstall
     {
         var prefix = Normalize(directory) + "\\";
         var result = new List<int>();
-        foreach (var process in System.Diagnostics.Process.GetProcesses()) {
+        foreach (var process in Process.GetProcesses()) {
             using (process) {
                 if (process.Id == excludeProcessId || process.Id == 0) continue;
-                var handle = OpenProcess(0x1000, false, process.Id); // PROCESS_QUERY_LIMITED_INFORMATION
-                if (handle == IntPtr.Zero) continue;
-                try {
-                    var name = new StringBuilder(32768);
-                    int size = name.Capacity;
-                    if (QueryFullProcessImageName(handle, 0, name, ref size)
-                        && name.ToString().StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) result.Add(process.Id);
-                } finally { CloseHandle(handle); }
+                var image = ImagePath(process.Id);
+                if (image != null && image.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) result.Add(process.Id);
             }
         }
         return result;
+    }
+
+    /// What keeps a program directory in use, one line per thing the person
+    /// can close: the window, each program calling SealSVN (an Agent's MCP or
+    /// a command line), or the background service that exits by itself.
+    public static List<string> DescribeRunning(string directory, int excludeProcessId)
+    {
+        var running = RunningFrom(directory, excludeProcessId);
+        var inside = new HashSet<int>(running);
+        var parents = ParentProcesses();
+        bool window = false, background = false, unknownCaller = false;
+        var callers = new List<string>();
+        foreach (int id in running) {
+            int parent;
+            // Helpers of another SealSVN process (renderers, the adapter) go with it.
+            if (parents.TryGetValue(id, out parent) && inside.Contains(parent)) continue;
+            if (string.Equals(Path.GetFileName(ImagePath(id) ?? ""), "SealSVN.exe", StringComparison.OrdinalIgnoreCase)) {
+                if (HasWindow(id)) window = true; else background = true;
+                continue;
+            }
+            var caller = Caller(id, parents);
+            if (caller == null) unknownCaller = true;
+            else if (!callers.Exists(name => string.Equals(name, caller, StringComparison.OrdinalIgnoreCase))) callers.Add(caller);
+        }
+        var result = new List<string>();
+        if (window) result.Add(Text("holderWindow"));
+        foreach (var caller in callers) result.Add(Text("holderProgram", "program", caller));
+        if (unknownCaller) result.Add(Text("holderCaller"));
+        // The background service serves the window and callers above and exits
+        // after them; it is named only when nothing else keeps it running.
+        if (background && result.Count == 0) result.Add(Text("holderBackground"));
+        // Nothing of SealSVN runs, yet a file could not be moved: another program has it open.
+        if (result.Count == 0) result.Add(Text("holderFiles"));
+        return result;
+    }
+
+    public static string DescribeRunningAsList(string directory, int excludeProcessId)
+    {
+        var lines = DescribeRunning(directory, excludeProcessId);
+        for (int index = 0; index < lines.Count; index++) lines[index] = "\u2022 " + lines[index];
+        return string.Join("\n", lines);
+    }
+
+    public static string DescribeRunningInline(string directory, int excludeProcessId)
+    {
+        return string.Join(Text("holderSeparator"), DescribeRunning(directory, excludeProcessId));
+    }
+
+    private static string ImagePath(int processId)
+    {
+        var handle = OpenProcess(0x1000, false, processId); // PROCESS_QUERY_LIMITED_INFORMATION
+        if (handle == IntPtr.Zero) return null;
+        try {
+            var name = new StringBuilder(32768);
+            int size = name.Capacity;
+            return QueryFullProcessImageName(handle, 0, name, ref size) ? name.ToString() : null;
+        } finally { CloseHandle(handle); }
+    }
+
+    private static Dictionary<int, int> ParentProcesses()
+    {
+        var result = new Dictionary<int, int>();
+        var snapshot = CreateToolhelp32Snapshot(2, 0); // TH32CS_SNAPPROCESS
+        if (snapshot == new IntPtr(-1)) return result;
+        try {
+            var entry = new ProcessEntry { Size = Marshal.SizeOf(typeof(ProcessEntry)) };
+            for (bool more = Process32First(snapshot, ref entry); more; more = Process32Next(snapshot, ref entry)) {
+                result[entry.ProcessId] = entry.ParentProcessId;
+            }
+        } finally { CloseHandle(snapshot); }
+        return result;
+    }
+
+    private static bool HasWindow(int processId)
+    {
+        try { using (var process = Process.GetProcessById(processId)) return process.MainWindowHandle != IntPtr.Zero; }
+        catch (Exception) { return false; }
+    }
+
+    /// The program that started a SealSVN command, looking through `cmd /c`
+    /// and a portable launcher in between. Null when that program has exited.
+    private static string Caller(int processId, Dictionary<int, int> parents)
+    {
+        int current = processId;
+        for (int depth = 0; depth < 4; depth++) {
+            int parent;
+            if (!parents.TryGetValue(current, out parent) || parent <= 0 || !StartedBefore(parent, current)) return null;
+            var image = ImagePath(parent);
+            if (image == null) return null;
+            var name = Path.GetFileName(image);
+            if (!string.Equals(name, "cmd.exe", StringComparison.OrdinalIgnoreCase) && !IsSealSvnProgram(image)) return name;
+            current = parent;
+        }
+        return null;
+    }
+
+    private static bool IsSealSvnProgram(string image)
+    {
+        try { return string.Equals(FileVersionInfo.GetVersionInfo(image).ProductName, "SealSVN", StringComparison.Ordinal); }
+        catch (Exception) { return false; }
+    }
+
+    /// A recorded parent id may since belong to an unrelated, newer process.
+    private static bool StartedBefore(int parent, int child)
+    {
+        DateTime parentStart, childStart;
+        try { using (var process = Process.GetProcessById(parent)) parentStart = process.StartTime; }
+        catch (ArgumentException) { return false; } // exited
+        catch (Exception) { return true; } // running, start time not readable
+        try { using (var process = Process.GetProcessById(child)) childStart = process.StartTime; }
+        catch (Exception) { return true; }
+        return parentStart <= childStart;
     }
 
     // ---- Directory helpers -----------------------------------------------
