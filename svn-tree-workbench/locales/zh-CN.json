@@ -17,7 +17,9 @@
     "keepEditing": "继续编辑",
     "readOnly": "只读",
     "inProgress": "{{label}}正在进行",
-    "dismissNotification": "关闭通知"
+    "dismissNotification": "关闭通知",
+    "elapsedSeconds": "已用 {{seconds}} 秒",
+    "elapsedMinutes": "已用 {{minutes}} 分 {{seconds}} 秒"
   },
   "shell": {
     "menu": {
@@ -64,7 +66,7 @@
     }
   },
   "sidebar": {
-    "workspace": "工作区", "views": "工作台视图", "checkoutLauncher": "检出启动器", "localChanges": "本地变更", "incomingChanges": "待更新变更", "conflictEditor": "冲突编辑器", "revisionLog": "修订日志", "repositorySection": "仓库", "repositoryBrowser": "仓库浏览器", "repositoryTools": "仓库工具", "checkout": "检出", "stale": "已过期", "changeSummary": "变更摘要", "showAllStates": "显示所有变更状态", "hideAllStates": "隐藏所有变更状态", "all": "全部", "none": "无", "filterByChangeType": "按变更类型筛选工作副本", "filterByObjectType": "按对象类型筛选工作副本", "changeCount": "{{label}}，{{count}} 项变更", "localChangesAria": "本地变更，{{count}} 项", "incomingAria": { "checking": "待更新变更，正在检查仓库", "checkingCached": "待更新变更，正在检查仓库，缓存结果：{{count}} 项变更", "notChecked": "待更新变更，尚未检查", "stale": "待更新变更，缓存结果已过期：{{count}} 项变更", "ready": "待更新变更，{{count}} 项变更" }, "conflictAria": { "scanning": "冲突编辑器，正在扫描，已知 {{count}} 项冲突", "incomplete": "冲突编辑器，扫描未完成，已知 {{count}} 项冲突", "ready": "冲突编辑器，{{count}}" }, "state": { "modified": "已修改", "added": "已添加", "deleted": "已删除或缺失", "unversioned": "未版本控制", "conflicted": "冲突", "locked": "已锁定", "blocked": "受阻", "files": "文件", "directories": "目录" }
+    "workspace": "工作区", "views": "工作台视图", "checkoutLauncher": "检出启动器", "localChanges": "本地变更", "incomingChanges": "待更新变更", "conflictEditor": "冲突编辑器", "revisionLog": "修订日志", "repositorySection": "仓库", "repositoryBrowser": "仓库浏览器", "repositoryTools": "仓库工具", "checkout": "检出", "stale": "已过期", "changeSummary": "变更摘要", "showAllStates": "显示所有变更状态", "hideAllStates": "隐藏所有变更状态", "all": "全部", "none": "无", "filterByChangeType": "按变更类型筛选工作副本", "filterByObjectType": "按对象类型筛选工作副本", "changeCount": "{{label}}，{{count}} 项变更", "localChangesAria": "本地变更，{{count}} 项", "refreshScanning": "正在扫描工作副本", "refreshCheckingConflicts": "正在检查冲突", "incomingAria": { "checking": "待更新变更，正在检查仓库", "checkingCached": "待更新变更，正在检查仓库，缓存结果：{{count}} 项变更", "notChecked": "待更新变更，尚未检查", "stale": "待更新变更，缓存结果已过期：{{count}} 项变更", "ready": "待更新变更，{{count}} 项变更" }, "conflictAria": { "scanning": "冲突编辑器，正在扫描，已知 {{count}} 项冲突", "incomplete": "冲突编辑器，扫描未完成，已知 {{count}} 项冲突", "ready": "冲突编辑器，{{count}}" }, "state": { "modified": "已修改", "added": "已添加", "deleted": "已删除或缺失", "unversioned": "未版本控制", "conflicted": "冲突", "locked": "已锁定", "blocked": "受阻", "files": "文件", "directories": "目录" }
   },
   "credential": { "title": "需要 SVN 凭据", "relocateDescription": "仅使用短期凭据租约验证此重新定位目标。", "sessionDescription": "为此工作台会话使用短期凭据租约。", "scope": "仓库凭据范围",
         "relocateTitle": "此次重新定位所需的 SVN 凭据",

@@ -17,9 +17,9 @@ export function useInitialStatusRead(
   api: ApiClient,
   setSnapshot: (update: StateUpdater<StatusSnapshot | undefined>) => void,
 ) {
-  const [initialStatus, setInitialStatus] = useState<InitialStatusState>({ state: "loading" });
+  const [initialStatus, setInitialStatus] = useState<InitialStatusState>(() => ({ state: "loading", startedAt: Date.now() }));
   const loadInitialStatus = useCallback(async (signal?: AbortSignal) => {
-    setInitialStatus({ state: "loading" });
+    setInitialStatus({ state: "loading", startedAt: Date.now() });
     try {
       const next = withoutConflictArtifacts(await api.status(signal));
       if (signal?.aborted) return;

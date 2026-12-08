@@ -1,5 +1,6 @@
 import { useMemo } from "preact/hooks";
 import { useRepositoryLocks } from "../hooks/useRepositoryLocks";
+import type { RefreshProgress } from "../hooks/useWorkingCopyRefreshCoordinator";
 import type {
   ConflictInventory,
   RepositoryStatusSnapshot,
@@ -14,6 +15,7 @@ import {
 } from "../lib/change-summary";
 import { documentTranslator } from "../i18n/index";
 import type { MessageKey } from "../i18n/types";
+import { ElapsedTime, useElapsedSeconds } from "./ElapsedTime";
 import { Icon } from "./primitives";
 
 export type WorkbenchView = "changes" | "incoming" | "conflicts" | "log" | "repository" | "tools";
@@ -41,6 +43,26 @@ export function compactNavigationCount(count: number): string {
   return count < 1000 ? String(count) : compactCountFormat.format(count);
 }
 
+/**
+ * The step a running Refresh is on and how long it has taken, at the foot of
+ * the sidebar so it shows from every view. A refresh that ends within a second
+ * shows nothing.
+ */
+function RefreshActivity({ progress }: { progress: RefreshProgress }) {
+  const t = documentTranslator();
+  const seconds = useElapsedSeconds(progress.startedAt);
+  if (seconds < 1) return null;
+  return (
+    <div class="sidebar__activity">
+      <Icon name="loading" />
+      <span class="sidebar__activity-text">
+        <span role="status">{t(progress.phase === "local" ? "sidebar.refreshScanning" : "sidebar.refreshCheckingConflicts")}</span>
+        <ElapsedTime class="sidebar__activity-time" seconds={seconds} />
+      </span>
+    </div>
+  );
+}
+
 /** The narrow rail shows the short form so the badge stays inside it. */
 function NavigationCount({ count }: { count: number }) {
   return <span class="nav-item__count" data-compact={compactNavigationCount(count)}>{count}</span>;
@@ -49,6 +71,7 @@ function NavigationCount({ count }: { count: number }) {
 export function WorkspaceSidebar({
   snapshot,
   statusLoading = false,
+  refreshProgress,
   conflictInventory,
   conflictScanning,
   conflictScanFailed,
@@ -66,6 +89,7 @@ export function WorkspaceSidebar({
   snapshot?: StatusSnapshot;
   /** A working copy is open but its first status read has not finished. */
   statusLoading?: boolean;
+  refreshProgress?: RefreshProgress;
   conflictInventory?: ConflictInventory;
   conflictScanning: boolean;
   conflictScanFailed: boolean;
@@ -126,8 +150,8 @@ export function WorkspaceSidebar({
           {snapshot || statusLoading ? (
             <>
               <nav aria-label={t("sidebar.views")}>
-                <button class={view === "changes" ? "nav-item nav-item--active" : "nav-item"} aria-label={snapshot ? t("sidebar.localChangesAria", { count: snapshot.items.length }) : t("sidebar.localChanges")} aria-busy={snapshot ? undefined : true} aria-current={view === "changes" ? "page" : undefined} onClick={() => onViewChange("changes")}>
-                  <NavigationIcon name={snapshot ? "files" : "loading"} /><span class="nav-item__label">{t("sidebar.localChanges")}</span>{snapshot ? <NavigationCount count={snapshot.items.length} /> : null}
+                <button class={view === "changes" ? "nav-item nav-item--active" : "nav-item"} aria-label={snapshot ? t("sidebar.localChangesAria", { count: snapshot.items.length }) : t("sidebar.localChanges")} aria-busy={snapshot && refreshProgress?.phase !== "local" ? undefined : true} aria-current={view === "changes" ? "page" : undefined} onClick={() => onViewChange("changes")}>
+                  <NavigationIcon name={snapshot && refreshProgress?.phase !== "local" ? "files" : "loading"} /><span class="nav-item__label">{t("sidebar.localChanges")}</span>{snapshot ? <NavigationCount count={snapshot.items.length} /> : null}
                 </button>
                 <button
                   class={`${view === "incoming" ? "nav-item nav-item--active" : "nav-item"}${repositoryChecking ? " nav-item--checking" : ""}`}
@@ -229,6 +253,7 @@ export function WorkspaceSidebar({
         ) : null}
 
       </div>
+      {refreshProgress && snapshot ? <RefreshActivity progress={refreshProgress} /> : null}
     </aside>
   );
 }

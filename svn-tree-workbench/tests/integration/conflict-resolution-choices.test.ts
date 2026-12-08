@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -95,6 +95,10 @@ describe.skipIf(!toolsAvailable)("native SVN conflict-section resolution choices
       workingCopy,
       { kind: "resolve", paths: ["working.txt"], accept: "working" },
     );
+    // A virus scanner or sync tool touched the file: same bytes, a new time.
+    // Nothing the preview showed changed, so it still applies.
+    const later = new Date(Date.now() + 60_000);
+    await utimes(path.join(workingCopy, "working.txt"), later, later);
     await expect(service.executeOperation("native-working", preview.previewId)).resolves.toMatchObject({
       kind: "resolve",
       paths: ["working.txt"],

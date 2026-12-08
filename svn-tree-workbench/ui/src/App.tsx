@@ -515,7 +515,7 @@ export function App() {
     repositoryStale,
     repositoryCheckState,
     setRepositoryCheckState,
-    refreshing,
+    refreshing, refreshProgress,
     conflictedPaths,
     staleConflictedPaths,
     setRepositorySnapshot,
@@ -1728,12 +1728,12 @@ export function App() {
         </div>
       </header>
       <WorkspaceSidebar
-        snapshot={snapshot} statusLoading={Boolean(info && !snapshot)}
+        snapshot={snapshot} statusLoading={Boolean(info && !snapshot)} refreshProgress={refreshProgress}
         conflictInventory={conflictInventory}
         conflictScanning={scanningConflicts}
         conflictScanFailed={conflictScanFailed}
         repositorySnapshot={repositorySnapshot}
-        repositoryChecking={checkingRepository}
+        repositoryChecking={checkingRepository || repositoryCheckState.state === "checking"}
         repositoryStale={repositoryStale}
         view={view}
         changeFilters={changeFilters}

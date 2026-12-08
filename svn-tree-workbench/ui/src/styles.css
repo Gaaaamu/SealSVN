@@ -895,6 +895,44 @@ pre[tabindex]:focus-visible,
   animation: spin var(--spinner-animation-duration) linear infinite;
 }
 
+.nav-item[aria-busy="true"] .nav-item__icon {
+  color: var(--color-accent);
+}
+
+.nav-item[aria-busy="true"] .nav-item__icon .codicon {
+  animation: spin var(--spinner-animation-duration) linear infinite;
+}
+
+/* What a running Refresh is doing, under the navigation in every view. */
+.sidebar__activity {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--color-divider-minor);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.sidebar__activity > .codicon {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--color-accent);
+  animation: spin var(--spinner-animation-duration) linear infinite;
+}
+
+.sidebar__activity-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar__activity-time {
+  font-size: var(--font-size-caption);
+  font-variant-numeric: tabular-nums;
+}
+
 .nav-item--conflict-partial .nav-item__icon {
   color: var(--color-warning);
 }
@@ -4897,6 +4935,7 @@ pre[tabindex]:focus-visible,
   /* Narrow rail: icon on top, short count (999, 1.1K, 34K) under it, every
      item the same height so the icons stay on one grid and nothing overflows. */
   .sidebar__body { overflow-x: hidden; }
+  .sidebar__activity { display: none; }
   .nav-item { height: 40px; grid-template: 18px 14px / minmax(0, 1fr); align-content: center; justify-items: center; row-gap: 2px; padding: 0; }
   .nav-item__icon { grid-row: 1; }
   .nav-item__count { grid-row: 2; min-width: 0; max-width: 100%; padding: 0 4px; border-radius: 7px; font-size: 0; line-height: 14px; transform: none; }

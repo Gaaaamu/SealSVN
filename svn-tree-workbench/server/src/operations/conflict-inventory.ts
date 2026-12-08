@@ -464,8 +464,9 @@ export async function conflictTargetStateToken(
     .then(async (details) => ({
       kind: details.isFile() ? "file" : details.isDirectory() ? "directory" : details.isSymbolicLink() ? "symlink" : "other",
       size: details.size,
-      mtimeMs: details.mtimeMs,
-      ...(details.isFile() ? { contentHash: await hashFile(target.absolutePath) } : {}),
+      // A file's content hash already says whether it changed; its time alone
+      // changes when a scanner or sync tool only touches it.
+      ...(details.isFile() ? { contentHash: await hashFile(target.absolutePath) } : { mtimeMs: details.mtimeMs }),
       ...(details.isDirectory()
         ? {
             entries: (await readdir(target.absolutePath, { withFileTypes: true }))

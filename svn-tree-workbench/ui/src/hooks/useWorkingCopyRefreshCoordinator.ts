@@ -23,6 +23,16 @@ export interface WorkingCopyRefreshResult {
 type ConflictRefreshResult = SupersedableRefreshResult<ConflictInventory>;
 
 /**
+ * What a running refresh is waiting for, shown while it runs. The working-copy
+ * scan can take minutes on a large copy with a cold file cache; SVN reports no
+ * progress of its own, so the step and the time spent are what is known.
+ */
+export interface RefreshProgress {
+  phase: "local" | "conflicts";
+  startedAt: number;
+}
+
+/**
  * How a postflight refresh ended. `superseded` is deliberately neither success
  * nor failure: a newer request replaced this one, so nothing was verified and
  * the caller must not treat the absence of an error as proof of a safe state.
@@ -61,7 +71,15 @@ export function useWorkingCopyRefreshCoordinator({
   const completeRepositorySnapshot = useRef<RepositoryStatusSnapshot>();
   const [repositoryStale, setRepositoryStale] = useState(false);
   const [repositoryCheckState, setRepositoryCheckState] = useState<RepositoryCheckState>({ state: "unchecked" });
-  const [refreshing, setRefreshing] = useState(false);
+  const [refreshProgress, setRefreshProgress] = useState<RefreshProgress>();
+  const refreshing = refreshProgress !== undefined;
+  // A request that replaces one still scanning shares that scan on the
+  // server, so the wait shown keeps counting from when it began.
+  const startLocalScan = useCallback(() => setRefreshProgress((current) => ({
+    phase: "local",
+    startedAt: current?.phase === "local" ? current.startedAt : Date.now(),
+  })), []);
+  const localScanDone = useCallback(() => setRefreshProgress((current) => current && { ...current, phase: "conflicts" }), []);
   useEffect(() => {
     if (repositorySnapshot && !repositoryStale && repositoryCheckState.state === "complete") completeRepositorySnapshot.current = repositorySnapshot;
   }, [repositorySnapshot, repositoryStale, repositoryCheckState.state]);
@@ -152,7 +170,7 @@ export function useWorkingCopyRefreshCoordinator({
     const request = beginStatusRefreshRequest(statusRequests.current);
     const remoteGeneration = beginRepositorySnapshotGeneration();
     setRepositoryCheckState({ state: "checking" });
-    setRefreshing(true);
+    startLocalScan();
     // A newer Refresh starts its own check; anything else that replaces this
     // request (a job's postflight, a scope change) leaves Incoming unchecked,
     // so it is shown as cancelled and can be checked again.
@@ -172,6 +190,7 @@ export function useWorkingCopyRefreshCoordinator({
       const showLocal = (snapshot: StatusSnapshot) => {
         if (!statusRefreshRequestIsCurrent(statusRequests.current, request)) return;
         deliveredLocal = snapshot;
+        localScanDone();
         onStatusSnapshot(snapshot);
         onResolveNotice?.({ reason: "status-refresh", scope: scopePath });
       };
@@ -181,7 +200,7 @@ export function useWorkingCopyRefreshCoordinator({
         commitConflictInventory(inventory);
         setConflictScanFailed(inventory.state !== "complete");
         if (inventory.state === "complete") onResolveNotice?.({ reason: "conflict-scan", scope: scopePath });
-        setRefreshing(false);
+        setRefreshProgress(undefined);
       };
       const overview = await api.refreshOverview(includeExternals, request.controller.signal, showLocal, showConflicts);
       if (!statusRefreshRequestIsCurrent(statusRequests.current, request)) return settleSuperseded();
@@ -233,7 +252,7 @@ export function useWorkingCopyRefreshCoordinator({
       }
       return reportStatusRefreshFailure(error, reportError, (message, tone) => onNotice(message, tone, { reason: "status-refresh", scope: scopePath }));
     } finally {
-      if (finishStatusRefreshRequest(statusRequests.current, request)) setRefreshing(false);
+      if (finishStatusRefreshRequest(statusRequests.current, request)) setRefreshProgress(undefined);
     }
   }, [
     api,
@@ -241,12 +260,14 @@ export function useWorkingCopyRefreshCoordinator({
     commitConflictInventory,
     includeExternals,
     isRepositorySnapshotGenerationCurrent,
+    localScanDone,
     onNotice,
     onResolveNotice,
     onStatusSnapshot,
     repositorySnapshot,
     reportRepositoryErrors,
     scopePath,
+    startLocalScan,
   ]);
 
   const refreshAfterJob = useCallback(async (): Promise<PostflightRefreshResult> => {
@@ -254,11 +275,12 @@ export function useWorkingCopyRefreshCoordinator({
     const statusRequest = api.status(request.controller.signal);
     const conflictRequest = refreshConflictInventory(false);
     let refreshFailed = false;
-    setRefreshing(true);
+    startLocalScan();
     try {
       try {
         const next = await statusRequest;
         if (statusRefreshRequestIsCurrent(statusRequests.current, request)) {
+          localScanDone();
           onStatusSnapshot(next);
           setRepositoryStale(Boolean(repositorySnapshot));
         }
@@ -278,9 +300,9 @@ export function useWorkingCopyRefreshCoordinator({
         outcome: refreshFailed ? "failed" : "verified",
       };
     } finally {
-      if (finishStatusRefreshRequest(statusRequests.current, request)) setRefreshing(false);
+      if (finishStatusRefreshRequest(statusRequests.current, request)) setRefreshProgress(undefined);
     }
-  }, [api, onStatusSnapshot, refreshConflictInventory, repositorySnapshot]);
+  }, [api, localScanDone, onStatusSnapshot, refreshConflictInventory, repositorySnapshot, startLocalScan]);
 
   const conflictedPaths = useMemo(
     () => [...new Set(conflictInventory?.conflicts.map((item) => item.path) ?? [])]
@@ -294,6 +316,8 @@ export function useWorkingCopyRefreshCoordinator({
 
   useEffect(() => () => {
     invalidateStatusRefreshRequests(statusRequests.current);
+    // The refresh this ends can no longer finish for this scope.
+    setRefreshProgress(undefined);
     conflictGeneration.current += 1;
     conflictController.current?.abort();
     // Incoming results of the previous scope must not land in the next one.
@@ -310,6 +334,7 @@ export function useWorkingCopyRefreshCoordinator({
     repositoryCheckState,
     setRepositoryCheckState,
     refreshing,
+    refreshProgress,
     conflictedPaths,
     staleConflictedPaths,
     setRepositorySnapshot,

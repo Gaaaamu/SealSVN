@@ -188,6 +188,81 @@ describe("useWorkingCopyRefreshCoordinator", () => {
     await waitFor(() => expect(latest!.repositoryCheckState.state).toBe("cancelled"));
   });
 
+  it("reports the working-copy scan, then the conflict check, while a refresh runs", async () => {
+    const scanned = createDeferred<void>();
+    const checked = createDeferred<void>();
+    const remote = createDeferred<RefreshOverview>();
+    const refreshOverview = vi.fn(async (_includeExternals: boolean, _signal: AbortSignal, onLocal: (snapshot: StatusSnapshot) => void, onConflicts: (inventory: ConflictInventory) => void) => {
+      await scanned.promise;
+      onLocal(status("local"));
+      await checked.promise;
+      onConflicts(conflicts());
+      return remote.promise;
+    });
+    let latest: ReturnType<typeof useWorkingCopyRefreshCoordinator> | undefined;
+    renderWorkbench(() => <Probe
+      options={options({ api: { refreshOverview } as unknown as ApiClient })}
+      onReady={(coordinator) => { latest = coordinator; }}
+    />, { api: {}, session: {} });
+
+    const pending = latest!.refreshStatus();
+    await waitFor(() => expect(latest!.refreshProgress?.phase).toBe("local"));
+    const startedAt = latest!.refreshProgress!.startedAt;
+    scanned.resolve();
+    await waitFor(() => expect(latest!.refreshProgress?.phase).toBe("conflicts"));
+    expect(latest!.refreshProgress!.startedAt).toBe(startedAt);
+    checked.resolve();
+    // The remote check that is still running has its own indicator.
+    await waitFor(() => expect(latest!.refreshProgress).toBeUndefined());
+    expect(latest!.refreshing).toBe(false);
+
+    remote.resolve(overview(status("local"), { state: "complete", snapshot: repository(), issues: [] }));
+    await pending;
+  });
+
+  it("keeps counting from the first request when a new one joins a scan in progress", async () => {
+    const refreshOverview = vi.fn((_includeExternals: boolean, signal: AbortSignal) => new Promise<RefreshOverview>((_resolve, reject) => {
+      signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+    }));
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000);
+    let latest: ReturnType<typeof useWorkingCopyRefreshCoordinator> | undefined;
+    renderWorkbench(() => <Probe
+      options={options({ api: { refreshOverview } as unknown as ApiClient })}
+      onReady={(coordinator) => { latest = coordinator; }}
+    />, { api: {}, session: {} });
+
+    void latest!.refreshStatus();
+    await waitFor(() => expect(latest!.refreshProgress).toEqual({ phase: "local", startedAt: 1_000 }));
+    now.mockReturnValue(9_000);
+    void latest!.refreshStatus();
+    await waitFor(() => expect(refreshOverview).toHaveBeenCalledTimes(2));
+    expect(latest!.refreshProgress).toEqual({ phase: "local", startedAt: 1_000 });
+    now.mockRestore();
+  });
+
+  it("frees Refresh when the scope changes while a refresh runs", async () => {
+    const refreshOverview = vi.fn((_includeExternals: boolean, signal: AbortSignal) => new Promise<RefreshOverview>((_resolve, reject) => {
+      signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+    }));
+    const initialOptions = options({ api: { refreshOverview } as unknown as ApiClient });
+    let latest: ReturnType<typeof useWorkingCopyRefreshCoordinator> | undefined;
+    const view = renderWorkbench(() => <Probe
+      options={initialOptions}
+      onReady={(coordinator) => { latest = coordinator; }}
+    />, { api: {}, session: {} });
+
+    const refresh = latest!.refreshStatus();
+    await waitFor(() => expect(latest!.refreshing).toBe(true));
+    // The same tree as the first render, so the hook keeps its state.
+    view.rerender(<><Probe
+      options={options({ ...initialOptions, scopePath: "C:\\other" })}
+      onReady={(coordinator) => { latest = coordinator; }}
+    /></>);
+    await refresh;
+    // The ended refresh can no longer clear this itself.
+    await waitFor(() => expect(latest!.refreshing).toBe(false));
+  });
+
   it("suppresses a late old-working-copy response after scope switch and unmount", async () => {
     const lateOverview = createDeferred<RefreshOverview>();
     const onStatusSnapshot = vi.fn();
