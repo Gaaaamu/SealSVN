@@ -250,16 +250,18 @@ internal static class PortableInstall
         return result;
     }
 
-    public static string DescribeRunningAsList(string directory, int excludeProcessId)
-    {
-        var lines = DescribeRunning(directory, excludeProcessId);
-        for (int index = 0; index < lines.Count; index++) lines[index] = "\u2022 " + lines[index];
-        return string.Join("\n", lines);
-    }
-
     public static string DescribeRunningInline(string directory, int excludeProcessId)
     {
         return string.Join(Text("holderSeparator"), DescribeRunning(directory, excludeProcessId));
+    }
+
+    /// A message naming what holds SealSVN, with Latin names spaced the way
+    /// Chinese text sets them, a space on each side. These messages hold no paths.
+    public static string InUseText(string key, params string[] parameters)
+    {
+        var text = Text(key, parameters);
+        text = Regex.Replace(text, "([\u3400-\u9fff])([A-Za-z0-9])", "$1 $2");
+        return Regex.Replace(text, "([A-Za-z0-9.])([\u3400-\u9fff])", "$1 $2");
     }
 
     private static string ImagePath(int processId)
@@ -304,10 +306,21 @@ internal static class PortableInstall
             var image = ImagePath(parent);
             if (image == null) return null;
             var name = Path.GetFileName(image);
-            if (!string.Equals(name, "cmd.exe", StringComparison.OrdinalIgnoreCase) && !IsSealSvnProgram(image)) return name;
+            if (!string.Equals(name, "cmd.exe", StringComparison.OrdinalIgnoreCase) && !IsSealSvnProgram(image)) return DisplayName(image);
             current = parent;
         }
         return null;
+    }
+
+    /// The name a person knows a program by, as Task Manager shows it.
+    private static string DisplayName(string image)
+    {
+        try {
+            var description = FileVersionInfo.GetVersionInfo(image).FileDescription;
+            if (!string.IsNullOrWhiteSpace(description)) return description.Trim();
+        }
+        catch (Exception) { }
+        return Path.GetFileNameWithoutExtension(image);
     }
 
     private static bool IsSealSvnProgram(string image)

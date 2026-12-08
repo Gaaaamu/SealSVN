@@ -100,18 +100,18 @@ describe("what a running Refresh shows", () => {
 });
 
 describe("the first status read of a working copy", () => {
-  it("shows how long it has taken, then why it can take that long", async () => {
+  it("shows how long it has taken, and no standing advice", async () => {
     const container = mount();
     await act(async () => {
       render(<StatusPending status={{ state: "loading", startedAt: START }} onRetry={() => undefined} />, container);
     });
-    expect(container.querySelector('[role="timer"]')).toBeNull();
+    expect(container.querySelector('[role="timer"]')?.classList.contains("status-pending__detail--pending")).toBe(true);
 
     await advance(2_000);
     expect(container.querySelector('[role="timer"]')?.textContent).toBe("2s elapsed");
-    expect(container.textContent).not.toContain("first time");
 
-    await advance(6_000);
-    expect(container.textContent).toContain("A large working copy can take a few minutes the first time.");
+    await advance(120_000);
+    expect(container.querySelector('[role="timer"]')?.textContent).toBe("2m 2s elapsed");
+    expect(container.querySelectorAll("p")).toHaveLength(0);
   });
 });

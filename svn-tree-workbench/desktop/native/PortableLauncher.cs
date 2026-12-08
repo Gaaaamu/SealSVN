@@ -313,7 +313,7 @@ internal static class PortableLauncher
 
     private static PortableException UpdateBlocked(string build, string directory)
     {
-        return new PortableException("PORTABLE_UPDATE_BLOCKED", PortableInstall.Text("updateBlockedCli",
+        return new PortableException("PORTABLE_UPDATE_BLOCKED", PortableInstall.InUseText("updateBlockedCli",
             "version", PortableInstall.VersionOf(build), "holders", PortableInstall.DescribeRunningInline(directory, -1)));
     }
 
@@ -437,8 +437,8 @@ internal static class PortableLauncher
             catch (PortableException error) {
                 if (mode != Mode.Gui) throw;
                 if (error.Code == "PORTABLE_UPDATE_BLOCKED") {
-                    if (PortableDialogs.RetryUpdate(PortableInstall.Text("updateBlocked",
-                        "version", PortableInstall.VersionOf(build), "holders", PortableInstall.DescribeRunningAsList(directory, -1)))) continue;
+                    if (PortableDialogs.RetryUpdate(PortableInstall.InUseText("updateBlocked",
+                        "version", PortableInstall.VersionOf(build), "holders", PortableInstall.DescribeRunningInline(directory, -1)))) continue;
                     if (inAppUpdate) StartInstalled(directory);
                     return 0;
                 }

@@ -9,6 +9,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { compilePortableLauncher } from "../../scripts/portable-launcher-build.mjs";
 
 const run = promisify(execFile);
+
+/** The name Task Manager shows for the program running these tests. */
+async function displayNameOf(executable) {
+  const quoted = `'${executable.replaceAll("'", "''")}'`;
+  const { stdout } = await run("powershell", ["-NoProfile", "-Command", `(Get-Item -LiteralPath ${quoted}).VersionInfo.FileDescription`]);
+  return stdout.trim() || path.parse(executable).name;
+}
 const project = path.resolve(import.meta.dirname, "../..");
 const windows = process.env.SystemRoot ?? "C:/Windows";
 const compiler = path.join(windows, "Microsoft.NET/Framework64/v4.0.30319/csc.exe");
@@ -310,8 +317,11 @@ $archive.Dispose()
       const blocked = await invoke(["call"], directory, v2.executable);
       expect(blocked.code).toBe(1);
       expect(JSON.parse(blocked.stdout).error.code).toBe("PORTABLE_UPDATE_BLOCKED");
-      // Names the program behind the running command (here the test runner), not a generic "processes".
-      expect(JSON.parse(blocked.stdout).error.message).toContain(path.basename(process.execPath));
+      // Names the program behind the running command (here the test runner) as
+      // people know it, in one sentence rather than a list.
+      const message = JSON.parse(blocked.stdout).error.message;
+      expect(message).toContain(await displayNameOf(process.execPath));
+      expect(message).not.toMatch(/\n|•/u);
       expect(blocked.stderr).toMatch(/PORTABLE_UPDATE_BLOCKED/u);
       const mcp = await invoke(["mcp"], directory, v2.executable);
       expect(mcp.code).toBe(1);
@@ -394,7 +404,8 @@ $archive.Dispose()
     try {
       const refused = await uninstall("uninstall-running");
       expect(refused).toMatchObject({ code: 3, outcome: "running" });
-      expect(refused.message).toContain(path.basename(process.execPath));
+      expect(refused.message).toContain(await displayNameOf(process.execPath));
+      expect(refused.message).not.toMatch(/\n|•/u);
       expect(await json(path.join(appOf(directory), MARKER))).toMatchObject({ build: v1.build });
       expect(await exists(path.join(directory, "portable.json"))).toBe(true);
     } finally {

@@ -47,7 +47,7 @@ internal static class PortableUninstaller
 
     private static string Running(string target)
     {
-        return PortableInstall.Text("uninstallRunning", "holders", PortableInstall.DescribeRunningAsList(target, Process.GetCurrentProcess().Id));
+        return PortableInstall.InUseText("uninstallRunning", "holders", PortableInstall.DescribeRunningInline(target, Process.GetCurrentProcess().Id));
     }
 
     private static string Option(string[] args, string name)

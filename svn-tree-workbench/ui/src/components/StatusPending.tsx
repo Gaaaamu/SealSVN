@@ -2,9 +2,6 @@ import { documentTranslator } from "../i18n";
 import { ElapsedTime, useElapsedSeconds } from "./ElapsedTime";
 import { Button, Icon, Spinner } from "./primitives";
 
-/** After this long the first read is clearly a large or cold working copy. */
-const SLOW_STATUS_HINT_SECONDS = 8;
-
 export type InitialStatusState =
   | { state: "loading"; startedAt: number }
   | { state: "failed"; message: string };
@@ -37,8 +34,8 @@ function StatusLoading({ startedAt }: { startedAt: number }) {
     <section class="status-pending" aria-busy="true">
       <div class="empty-state">
         <Spinner label={t("changes.statusLoading")} />
-        {seconds >= 1 ? <ElapsedTime class="status-pending__detail" seconds={seconds} /> : null}
-        {seconds >= SLOW_STATUS_HINT_SECONDS ? <p class="status-pending__detail">{t("changes.statusLoadingSlow")}</p> : null}
+        {/* Space is kept from the start so the centred text does not jump when the time appears. */}
+        <ElapsedTime class={`status-pending__detail${seconds < 1 ? " status-pending__detail--pending" : ""}`} seconds={seconds} />
       </div>
     </section>
   );
