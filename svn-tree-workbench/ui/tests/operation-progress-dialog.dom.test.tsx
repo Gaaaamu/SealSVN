@@ -292,7 +292,7 @@ describe("OperationProgressDialog Update result wording", () => {
     expect(screen.getByRole("heading").textContent).toBe("仍有 1 个冲突待处理");
   });
 
-  it("crosses out a conflict and its summary once it is resolved, keeping the row", () => {
+  it("crosses out a conflict and its summary once it is resolved, and adds a resolved row", () => {
     const rows = overlayPostflightConflicts(parseOperationOutputEvents([
       { sequence: 1, at: "2026-07-28T00:00:01.000Z", kind: "stdout", text: "C    src/conflicted.txt" },
       { sequence: 2, at: "2026-07-28T00:00:02.000Z", kind: "stdout", text: "Summary of conflicts:" },
@@ -301,12 +301,13 @@ describe("OperationProgressDialog Update result wording", () => {
     renderWorkbench(() => progressDialog(rows), { api: {}, session: {} });
     const grid = screen.getByRole("grid");
 
-    const path = within(grid).getByText("conflicted.txt").closest('[role="row"]') as HTMLElement;
+    const path = within(grid).getAllByText("conflicted.txt")[0]!.closest('[role="row"]') as HTMLElement;
     expect(path.className).toContain("operation-progress__row--resolved");
     const action = within(path).getAllByRole("gridcell")[0]!;
     expect(action.className).toContain("operation-progress__action--resolved");
     expect(action.textContent).toBe("冲突已解决");
-    expect(within(grid).queryAllByText("已解决", { selector: ".operation-progress__action" })).toEqual([]);
+    const resolvedRow = within(grid).getByText("已解决", { selector: ".operation-progress__action" }).closest('[role="row"]') as HTMLElement;
+    expect(resolvedRow.className).toContain("operation-progress__row--success");
 
     const summary = within(grid).getByText("冲突汇总：文本冲突 1").closest('[role="row"]') as HTMLElement;
     expect(summary.className).toContain("operation-progress__row--resolved");

@@ -447,10 +447,10 @@ function baseTone(row: OperationOutputRow): OperationOutputTone {
  * path. One existing path row is marked per conflict; a deterministic
  * synthetic row is appended when SVN did not emit a matching path row.
  *
- * A conflict resolved since keeps its row, marked resolved, so the transcript
- * still shows what the operation reported; a resolved row is appended only
- * when the operation reported no row for that path. Once the working copy has
- * no conflicts left, SVN's conflict summary is marked resolved too.
+ * A conflict resolved since keeps its row, marked resolved (struck through),
+ * so the transcript still shows what the operation reported, and a resolved
+ * row is appended below. Once the working copy has no conflicts left, SVN's
+ * conflict summary is marked resolved too.
  */
 export function overlayPostflightConflicts(
   rows: readonly OperationOutputRow[],
@@ -511,7 +511,6 @@ export function overlayPostflightConflicts(
     const rowIndex = latestMatchingRow(normalizedResolvedPath);
     if (rowIndex !== undefined && outputRows[rowIndex]!.conflict) {
       outputRows[rowIndex] = { ...outputRows[rowIndex]!, tone: "resolved" };
-      continue;
     }
     outputRows.push({
       id: `postflight-resolved-${encodeURIComponent(normalizedResolvedPath)}`,
