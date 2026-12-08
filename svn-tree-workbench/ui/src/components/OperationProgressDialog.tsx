@@ -825,7 +825,9 @@ export function OperationProgressDialog({
                   const target = row.postflightConflict ? conflictByPath.get(pathKey) : undefined;
                   const revealable = Boolean(onRevealPath && row.path && row.kind === "path" && (job.kind === "update" || job.kind === "commit"));
                   const selected = row.diagnostic ? row.id === focusedErrorId : Boolean(target && !focusedErrorId && focusedPathKey === pathKey);
-                  const actionCode = row.actionCode?.toLowerCase() ?? row.tone;
+                  const actionCode = row.tone === "resolved" ? "resolved" : row.actionCode?.toLowerCase() ?? row.tone;
+                  // A reported conflict resolved since: its label is struck through, and says so to a screen reader.
+                  const resolvedConflict = row.tone === "resolved";
                   return (
                     <div
                       key={row.id}
@@ -863,8 +865,9 @@ export function OperationProgressDialog({
                         openContextMenu(target?.path ?? row.path, event.clientX, event.clientY, Boolean(target));
                       }}
                     >
-                      <div role="gridcell" class={`operation-progress__action operation-progress__action--${actionCode}`}>
+                      <div role="gridcell" class={`operation-progress__action operation-progress__action--${actionCode}`} title={resolvedConflict ? t("operationOutput.resolved") : undefined}>
                         {row.diagnostic ? t("operationProgress.errorLabel") : operationActionLabel(row.action, t)}
+                        {resolvedConflict ? <span class="sr-only">{t("operationOutput.resolved")}</span> : null}
                       </div>
                       <div role="gridcell" class="operation-progress__path" title={row.path}>
                         {row.diagnostic ? <>

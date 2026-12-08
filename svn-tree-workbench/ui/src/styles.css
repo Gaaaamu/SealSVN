@@ -3699,6 +3699,8 @@ pre[tabindex]:focus-visible,
 .operation-progress__action--success { color: var(--color-success); }
 .operation-progress__action--r { color: var(--svn-replaced); }
 .operation-progress__action--warning { color: var(--color-warning); }
+.operation-progress__action--resolved { color: var(--color-text-muted); text-decoration: line-through; }
+.operation-progress__row--resolved .operation-progress__path { color: var(--color-text-muted); }
 
 .operation-progress__path {
   overflow: hidden;

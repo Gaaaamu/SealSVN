@@ -4,7 +4,7 @@ import { useState } from "preact/hooks";
 import { describe, expect, it, vi } from "vitest";
 import { OperationProgressDialog, type OperationProgressDialogProps } from "../src/components/OperationProgressDialog";
 import type { OperationOutputRow } from "../src/lib/operation-output";
-import { parseOperationOutputEvents } from "../src/lib/operation-output";
+import { overlayPostflightConflicts, parseOperationOutputEvents } from "../src/lib/operation-output";
 import type { ConflictDocument, ConflictTarget, OperationJobSnapshot } from "../src/types";
 import { renderWorkbench } from "./render-workbench";
 
@@ -290,6 +290,26 @@ describe("OperationProgressDialog Update result wording", () => {
 
     view.rerender(<>{progressDialog(updateRows, job, { conflicts: [second] })}</>);
     expect(screen.getByRole("heading").textContent).toBe("仍有 1 个冲突待处理");
+  });
+
+  it("crosses out a conflict and its summary once it is resolved, keeping the row", () => {
+    const rows = overlayPostflightConflicts(parseOperationOutputEvents([
+      { sequence: 1, at: "2026-07-28T00:00:01.000Z", kind: "stdout", text: "C    src/conflicted.txt" },
+      { sequence: 2, at: "2026-07-28T00:00:02.000Z", kind: "stdout", text: "Summary of conflicts:" },
+      { sequence: 3, at: "2026-07-28T00:00:03.000Z", kind: "stdout", text: "  Text conflicts: 1" },
+    ]), [], [conflict.path], true);
+    renderWorkbench(() => progressDialog(rows), { api: {}, session: {} });
+    const grid = screen.getByRole("grid");
+
+    const path = within(grid).getByText("conflicted.txt").closest('[role="row"]') as HTMLElement;
+    expect(path.className).toContain("operation-progress__row--resolved");
+    const action = within(path).getAllByRole("gridcell")[0]!;
+    expect(action.className).toContain("operation-progress__action--resolved");
+    expect(action.textContent).toBe("冲突已解决");
+    expect(within(grid).queryAllByText("已解决", { selector: ".operation-progress__action" })).toEqual([]);
+
+    const summary = within(grid).getByText("冲突汇总：文本冲突 1").closest('[role="row"]') as HTMLElement;
+    expect(summary.className).toContain("operation-progress__row--resolved");
   });
 });
 

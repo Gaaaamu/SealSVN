@@ -21,7 +21,8 @@ export type OperationOutputRowKind =
   | "error"
   | "output";
 
-export type OperationOutputTone = "default" | "success" | "conflict" | "warning" | "error";
+/** `resolved`: a conflict this operation reported that has since been resolved. */
+export type OperationOutputTone = "default" | "success" | "conflict" | "resolved" | "warning" | "error";
 
 /**
  * A presentation-neutral row for the compact Update / Commit transcript.
@@ -373,13 +374,14 @@ export function foldConflictSummaryRows(rows: readonly OperationOutputRow[]): Op
       continue;
     }
     const conflict = parts.some((part) => part.conflict);
+    const resolved = conflict && parts.every((part) => !part.conflict || part.tone === "resolved");
     result.push({
       ...row,
       path: `${CONFLICT_SUMMARY_HEADING} ${parts.map((part) => `${part.action}: ${part.path}`).join("; ")}`,
       raw: [row.raw, ...parts.map((part) => part.raw)].join("\n"),
       conflictCount: reportedConflictCount(parts) ?? null,
       conflict,
-      tone: conflict ? "conflict" : parts.some((part) => part.tone === "warning") ? "warning" : "default",
+      tone: resolved ? "resolved" : conflict ? "conflict" : parts.some((part) => part.tone === "warning") ? "warning" : "default",
     });
   }
   return result;
@@ -444,6 +446,11 @@ function baseTone(row: OperationOutputRow): OperationOutputTone {
  * Overlay the authoritative postflight conflict inventory by exact normalized
  * path. One existing path row is marked per conflict; a deterministic
  * synthetic row is appended when SVN did not emit a matching path row.
+ *
+ * A conflict resolved since keeps its row, marked resolved, so the transcript
+ * still shows what the operation reported; a resolved row is appended only
+ * when the operation reported no row for that path. Once the working copy has
+ * no conflicts left, SVN's conflict summary is marked resolved too.
  */
 export function overlayPostflightConflicts(
   rows: readonly OperationOutputRow[],
@@ -501,6 +508,11 @@ export function overlayPostflightConflicts(
   };
 
   for (const [normalizedResolvedPath, originalResolvedPath] of uniqueResolvedPaths) {
+    const rowIndex = latestMatchingRow(normalizedResolvedPath);
+    if (rowIndex !== undefined && outputRows[rowIndex]!.conflict) {
+      outputRows[rowIndex] = { ...outputRows[rowIndex]!, tone: "resolved" };
+      continue;
+    }
     outputRows.push({
       id: `postflight-resolved-${encodeURIComponent(normalizedResolvedPath)}`,
       sequence: null,
@@ -559,6 +571,12 @@ export function overlayPostflightConflicts(
       binary: false,
       tone: "conflict",
     });
+  }
+  if (postflightAuthoritative && uniqueConflicts.size === 0) {
+    for (let index = 0; index < outputRows.length; index += 1) {
+      const row = outputRows[index]!;
+      if (row.kind === "conflict-summary" && row.conflict) outputRows[index] = { ...row, tone: "resolved" };
+    }
   }
   return outputRows;
 }

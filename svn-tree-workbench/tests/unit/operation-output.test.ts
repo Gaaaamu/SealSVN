@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { OperationJobEvent } from "../../ui/src/types.js";
 import {
+  foldConflictSummaryRows,
   mergeOperationEventPages,
   normalizeOperationPath,
   overlayPostflightConflicts,
@@ -193,10 +194,12 @@ describe("operation output parser", () => {
     expect(refreshed.some(({ synthetic }) => synthetic)).toBe(false);
   });
 
-  it("appends a resolved result without hiding the historical or remaining conflict rows", () => {
+  it("marks a reported conflict resolved on its own row, keeping the remaining ones", () => {
     const rows = parseOperationOutputEvents([
       event(1, "C    first conflict.txt"),
       event(2, "C    second conflict.txt"),
+      event(3, "Summary of conflicts:"),
+      event(4, "  Text conflicts: 2"),
     ]);
     const overlaid = overlayPostflightConflicts(
       rows,
@@ -204,33 +207,37 @@ describe("operation output parser", () => {
       ["first conflict.txt"],
     );
 
+    // The row SVN reported stays, so the transcript still shows what happened.
     expect(overlaid.find(({ id }) => id === "operation-event-1")).toMatchObject({
       action: "Conflicted",
       conflict: true,
       postflightConflict: false,
-      tone: "conflict",
+      tone: "resolved",
     });
-    expect(overlaid.find(({ id }) => id.startsWith("postflight-resolved-"))).toMatchObject({
-      action: "Resolved",
-      path: "first conflict.txt",
-      actionCode: null,
-      conflict: false,
-      postflightConflict: false,
-      tone: "success",
-      synthetic: true,
-    });
+    expect(overlaid.some(({ synthetic }) => synthetic)).toBe(false);
     expect(overlaid.find(({ path }) => path === "second conflict.txt")).toMatchObject({
-      action: "Conflicted",
-      conflict: true,
       postflightConflict: true,
       tone: "conflict",
     });
+    // One conflict is left, so the summary still calls for attention.
+    expect(foldConflictSummaryRows(overlaid).at(-1)).toMatchObject({ kind: "conflict-summary", tone: "conflict" });
 
-    const restored = overlayPostflightConflicts(rows, ["second conflict.txt"], [], true);
-    expect(restored.find(({ id }) => id.startsWith("postflight-resolved-"))).toMatchObject({
+    // The working copy no longer reports either conflict.
+    const done = overlayPostflightConflicts(rows, [], [], true);
+    expect(done.filter(({ tone }) => tone === "conflict")).toEqual([]);
+    expect(done.filter(({ kind }) => kind === "path").map(({ tone }) => tone)).toEqual(["resolved", "resolved"]);
+    expect(foldConflictSummaryRows(done).at(-1)).toMatchObject({ kind: "conflict-summary", tone: "resolved" });
+  });
+
+  it("appends a resolved row only for a path the operation did not report", () => {
+    const rows = parseOperationOutputEvents([event(1, "U    updated.txt")]);
+    const overlaid = overlayPostflightConflicts(rows, [], ["resolved elsewhere.txt"]);
+
+    expect(overlaid.find(({ id }) => id.startsWith("postflight-resolved-"))).toMatchObject({
       action: "Resolved",
-      path: "first conflict.txt",
+      path: "resolved elsewhere.txt",
       tone: "success",
+      synthetic: true,
     });
   });
 
