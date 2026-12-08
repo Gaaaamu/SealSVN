@@ -18,3 +18,15 @@ await build({
   legalComments: "none",
   external: ["electron"],
 });
+// Sandboxed preloads cannot be ES modules.
+await build({
+  entryPoints: [resolve(pluginRoot, "desktop", "src", "preload.ts")],
+  outfile: resolve(outputDir, "preload.cjs"),
+  bundle: true,
+  platform: "node",
+  format: "cjs",
+  target: "node22",
+  sourcemap: false,
+  legalComments: "none",
+  external: ["electron"],
+});

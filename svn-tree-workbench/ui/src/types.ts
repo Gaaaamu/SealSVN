@@ -508,6 +508,24 @@ export interface UpdateStatus {
   failed: boolean;
 }
 
+export type DesktopUpdateFailure = "network" | "verify" | "unavailable" | "cancelled";
+export type DesktopUpdateResult = { ok: true; version: string } | { ok: false; code: DesktopUpdateFailure };
+
+/** In-app update controls the desktop preload exposes on an installed portable copy. */
+export interface DesktopUpdateBridge {
+  download(): Promise<DesktopUpdateResult>;
+  cancel(): Promise<void>;
+  install(): Promise<DesktopUpdateResult>;
+  onProgress(listener: (progress: { received: number; total: number }) => void): () => void;
+}
+
+export type DesktopInstallState =
+  | { phase: "idle" }
+  | { phase: "downloading"; received: number; total: number }
+  | { phase: "ready"; version: string }
+  | { phase: "installing"; version: string }
+  | { phase: "failed"; code: Exclude<DesktopUpdateFailure, "cancelled"> };
+
 export type UiPreferenceKey = keyof UiPreferences;
 export type UiPreferenceValue = UiPreferences[UiPreferenceKey];
 

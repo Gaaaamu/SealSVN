@@ -32,7 +32,7 @@
     "openFailed": "Unable to open the workbench."
   },
   "about": {
-    "update": { "title": "Updates", "checking": "Checking for updates…", "upToDate": "This is the latest version.", "available": "Version {{version}} is available.", "failed": "Could not check for updates. Check your network connection and try again.", "notChecked": "Updates have not been checked yet.", "checkNow": "Check for Updates", "download": "Open Download Page", "openFailed": "Could not open the download page.", "automatic": "Check for updates automatically at startup" },
+    "update": { "title": "Updates", "checking": "Checking for updates…", "upToDate": "This is the latest version.", "available": "Version {{version}} is available.", "failed": "Could not check for updates. Check your network connection and try again.", "notChecked": "Updates have not been checked yet.", "checkNow": "Check for Updates", "download": "Open Download Page", "openFailed": "Could not open the download page.", "install": "Download and Install", "downloading": "Downloading {{version}}… {{percent}}%", "cancel": "Cancel Download", "ready": "Version {{version}} is downloaded. Restart to finish updating.", "restart": "Restart to Update", "downloadFailed": "Download failed. Check your network and try again, or open the download page.", "verifyFailed": "The downloaded file failed verification and was removed. Try again.", "unavailable": "This version cannot be installed from SealSVN. Open the download page instead.", "automatic": "Check for updates automatically at startup" },
     "title": "{{productName}}",
     "sealAlt": "{{productName}} seal logo",
     "appVersion": "Version {{version}}",

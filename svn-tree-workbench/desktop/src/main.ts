@@ -10,6 +10,8 @@ import { readDesktopLocale } from "./locale-preferences.js";
 import { hostMessage } from "../../server/src/host-messages.js";
 import { DEFAULT_LOCALE, type Locale } from "../../server/src/locale.js";
 import { PRODUCT_DISPLAY_NAME } from "../../server/src/product-metadata.js";
+import { canUpdateInApp, registerInAppUpdate } from "./in-app-update.js";
+import { IN_APP_UPDATE_ARGUMENT } from "./update-channels.js";
 
 const STARTUP_TIMEOUT_MS = 15_000;
 const MAX_STARTUP_DIAGNOSTIC_CHARS = 4_096;
@@ -25,6 +27,7 @@ let appIsQuitting = false;
 let serviceReadyAtMs: number | undefined;
 let windowCreatedAtMs: number | undefined;
 let desktopLocale: Locale = DEFAULT_LOCALE;
+let inAppUpdate: ReturnType<typeof registerInAppUpdate> | undefined;
 
 function startupMilestones(firstReadyAtMs: number): Record<string, number> {
   const round = (value: number) => Number(value.toFixed(3));
@@ -147,6 +150,8 @@ async function createMainWindow(showWindow: boolean): Promise<BrowserWindow> {
       nodeIntegration: false,
       sandbox: true,
       webSecurity: true,
+      preload: fileURLToPath(new URL("./preload.cjs", import.meta.url)),
+      ...(inAppUpdate ? { additionalArguments: [IN_APP_UPDATE_ARGUMENT] } : {}),
     },
   });
   windowCreatedAtMs = performance.now();
@@ -159,7 +164,10 @@ async function createMainWindow(showWindow: boolean): Promise<BrowserWindow> {
       defaultId: 0, cancelId: 0,
     });
     if (choice === 1) event.preventDefault();
-    else appIsQuitting = false;
+    else {
+      appIsQuitting = false;
+      inAppUpdate?.cancelPendingInstall();
+    }
   });
   window.webContents.on("will-navigate", (event, targetUrl) => {
     if (!isAllowedWorkbenchNavigation(targetUrl, workbenchUrl)) event.preventDefault();
@@ -796,7 +804,10 @@ if (!obtainedSingleInstanceLock) {
   app.on("before-quit", () => {
     appIsQuitting = true;
   });
-  app.on("will-quit", () => stopService());
+  app.on("will-quit", () => {
+    stopService();
+    inAppUpdate?.launchPendingInstall();
+  });
   app.on("window-all-closed", () => app.quit());
   app.on("activate", () => {
     if (!isSmokeTest && BrowserWindow.getAllWindows().length === 0) void launch(true);
@@ -804,6 +815,7 @@ if (!obtainedSingleInstanceLock) {
   void app.whenReady().then(async () => {
     desktopLocale = await readDesktopLocale();
     app.setAppUserModelId("com.local.svn-tree-workbench");
+    if (!isSmokeTest && !isE2eTest && canUpdateInApp()) inAppUpdate = registerInAppUpdate(() => mainWindow);
     if (isSmokeTest) {
       await launch(false);
       const reportPath = process.env.SVN_TREE_WORKBENCH_DESKTOP_SMOKE_REPORT;

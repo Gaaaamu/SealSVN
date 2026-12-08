@@ -2695,6 +2695,21 @@ pre[tabindex]:focus-visible,
   gap: var(--space-2);
 }
 
+.about-update__progress {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 4px;
+  margin: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--color-border);
+  accent-color: var(--color-accent);
+  appearance: none;
+}
+
+.about-update__progress::-webkit-progress-bar { border-radius: 2px; background: var(--color-border); }
+.about-update__progress::-webkit-progress-value { border-radius: 2px; background: var(--color-accent); }
+
 .about-update__error {
   grid-column: 1 / -1;
   margin: 0;

@@ -32,7 +32,7 @@
     "openFailed": "无法打开工作台。"
   },
   "about": {
-    "update": { "title": "更新", "checking": "正在检查更新…", "upToDate": "当前已是最新版本。", "available": "新版本 {{version}} 已发布。", "failed": "无法检查更新，请检查网络连接后重试。", "notChecked": "尚未检查更新。", "checkNow": "检查更新", "download": "打开下载页面", "openFailed": "无法打开下载页面。", "automatic": "启动时自动检查更新" },
+    "update": { "title": "更新", "checking": "正在检查更新…", "upToDate": "当前已是最新版本。", "available": "新版本 {{version}} 已发布。", "failed": "无法检查更新，请检查网络连接后重试。", "notChecked": "尚未检查更新。", "checkNow": "检查更新", "download": "打开下载页面", "openFailed": "无法打开下载页面。", "install": "下载并安装", "downloading": "正在下载 {{version}}… {{percent}}%", "cancel": "取消下载", "ready": "{{version}} 已下载，重启后完成更新。", "restart": "重启并更新", "downloadFailed": "下载失败，请检查网络后重试，或打开下载页面手动下载。", "verifyFailed": "下载的文件未通过校验，已删除，请重试。", "unavailable": "这个版本无法在应用内安装，请打开下载页面手动下载。", "automatic": "启动时自动检查更新" },
     "title": "{{productName}}",
     "sealAlt": "{{productName}} 海豹标志",
     "appVersion": "版本 {{version}}",

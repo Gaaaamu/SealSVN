@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  githubRepository, parseGithubReleaseArguments, publishGithubRelease, releaseNotes, staleReleaseTags,
+  githubRepository, parseGithubReleaseArguments, portableDigest, publishGithubRelease, releaseNotes, staleReleaseTags,
 } from "../../scripts/publish-github-release.mjs";
 
 const roots = [];
@@ -20,12 +20,15 @@ async function project({ portable = true, repository = "github:owner/SealSVN" } 
   return root;
 }
 
-function fakeExec({ dirty = "", releases = [] } = {}) {
+const DIGEST = `sha256:${"a".repeat(64)}`;
+
+function fakeExec({ dirty = "", releases = [], digest = DIGEST } = {}) {
   const calls = [];
   const exec = async (command, args) => {
     calls.push([command, ...args]);
     if (command === "git" && args[0] === "status") return dirty;
     if (command === "gh" && args[1] === "list") return JSON.stringify(releases);
+    if (command === "gh" && args[0] === "api") return JSON.stringify({ assets: [{ name: "SealSVN-0.8.44-portable.exe", digest }] });
     return "";
   };
   return { calls, exec };
@@ -61,6 +64,15 @@ describe("publish-github-release", () => {
       "--title", "SealSVN 0.8.44", "--notes", "- Faster", "--latest",
     ]);
     expect(calls.at(-1)).toEqual(["gh", "release", "delete", "v0.8.43", "--repo", "owner/SealSVN", "--yes"]);
+  });
+
+  it("keeps older releases when GitHub reports no digest for the portable", async () => {
+    expect(portableDigest({ assets: [{ name: "a.exe", digest: DIGEST }] }, "a.exe")).toBe(DIGEST);
+    expect(portableDigest({ assets: [{ name: "b.exe", digest: DIGEST }] }, "a.exe")).toBeUndefined();
+    const { calls, exec } = fakeExec({ releases: [{ tagName: "v0.8.44" }, { tagName: "v0.8.43" }], digest: null });
+    await expect(publishGithubRelease([], await project(), exec)).rejects.toThrow(/no SHA-256 digest/u);
+    expect(calls).toContainEqual(["gh", "api", "repos/owner/SealSVN/releases/tags/v0.8.44"]);
+    expect(calls.some(([, , subcommand]) => subcommand === "delete")).toBe(false);
   });
 
   it("refuses without the portable, a repository, or with uncommitted changes", async () => {

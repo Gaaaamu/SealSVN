@@ -381,7 +381,31 @@ internal static class PortableLauncher
         return Forward(adapter);
     }
 
-    private static int Run(string[] args, Mode mode)
+    /// In-app update: the App started this downloaded launcher and is exiting.
+    /// Wait for it and for the program directory to fall quiet (the shared
+    /// backend stops shortly after its last client) before the normal start
+    /// replaces the installation. Anything still running after that gets the
+    /// usual retry dialog; nothing is ever stopped from here.
+    private static void WaitForPreviousCopy(int processId)
+    {
+        try {
+            using (var previous = Process.GetProcessById(processId)) previous.WaitForExit(60 * 1000);
+        } catch (ArgumentException) { } catch (InvalidOperationException) { } catch (Win32Exception) { }
+        string directory = PortableInstall.ReadRecord();
+        if (directory == null || !PortableInstall.HasMarker(directory)) return;
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (PortableInstall.RunningFrom(directory, -1).Count > 0 && DateTime.UtcNow < deadline) Thread.Sleep(250);
+    }
+
+    /// Declining the in-app update's retry dialog brings back the installed version.
+    private static void StartInstalled(string directory)
+    {
+        try {
+            if (PortableInstall.HasMarker(directory)) using (Process.Start(StartInfo(PortableInstall.Normalize(directory), new string[0], true))) { }
+        } catch (Win32Exception) { } catch (IOException) { } catch (InvalidOperationException) { }
+    }
+
+    private static int Run(string[] args, Mode mode, bool inAppUpdate)
     {
         string build = PortableInstall.ResourceText("SealSvnPortableBuild").Trim();
         string record = PortableInstall.ReadRecord();
@@ -413,6 +437,7 @@ internal static class PortableLauncher
                 if (mode != Mode.Gui) throw;
                 if (error.Code == "PORTABLE_UPDATE_BLOCKED") {
                     if (PortableDialogs.RetryUpdate(PortableInstall.Text("updateBlocked", "version", PortableInstall.VersionOf(build)))) continue;
+                    if (inAppUpdate) StartInstalled(directory);
                     return 0;
                 }
                 if (error.Code != "PORTABLE_INSTALL_UNAVAILABLE") throw;
@@ -426,12 +451,16 @@ internal static class PortableLauncher
     [STAThread]
     public static int Main(string[] args)
     {
+        int previousProcess = 0;
+        bool inAppUpdate = args.Length == 2 && args[0] == "--install-update" && int.TryParse(args[1], out previousProcess) && previousProcess > 0;
+        if (inAppUpdate) args = new string[0];
         var mode = args.Length == 0 ? Mode.Gui
             : args[0] == "--desktop-smoke" || args[0] == "--desktop-e2e" ? Mode.Automation : Mode.Cli;
         if (mode == Mode.Cli) PrepareConsole();
         if (mode == Mode.Gui) PortableDialogs.Initialize();
         try {
-            return Run(args, mode);
+            if (inAppUpdate) WaitForPreviousCopy(previousProcess);
+            return Run(args, mode, inAppUpdate);
         } catch (Exception error) {
             var known = error as PortableException;
             string code = known != null ? known.Code : "PORTABLE_START_FAILED";

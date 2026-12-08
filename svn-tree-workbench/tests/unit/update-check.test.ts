@@ -2,9 +2,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { AUTOMATIC_CHECK_INTERVAL_MS, UpdateChecker, type ReleaseFetch } from "../../server/src/update-check.js";
 import {
-  AUTOMATIC_CHECK_INTERVAL_MS, isNewerVersion, parseLatestRelease, parseVersion, UpdateChecker, type ReleaseFetch,
-} from "../../server/src/update-check.js";
+  isNewerVersion, isReleaseDownloadHost, parseLatestRelease, parsePortableAsset, parseVersion,
+} from "../../server/src/release-feed.js";
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -46,6 +47,32 @@ describe("update check", () => {
     expect(parseLatestRelease({ ...release("v0.8.46"), html_url: "https://example.test/releases/v0.8.46" })).toBeUndefined();
     expect(parseLatestRelease({ ...release("v0.8.46"), prerelease: true })).toBeUndefined();
     expect(parseLatestRelease({ ...release("next") })).toBeUndefined();
+  });
+
+  it("installs only the named portable asset of the release, with a GitHub SHA-256 digest", () => {
+    const digest = "AB".repeat(32);
+    const asset = {
+      name: "SealSVN-0.8.49-portable.exe", size: 1024, digest: `sha256:${digest}`,
+      browser_download_url: "https://github.com/Gaaaamu/SealSVN/releases/download/v0.8.49/SealSVN-0.8.49-portable.exe",
+    };
+    const body = { ...release("v0.8.49"), assets: [{ name: "notes.txt" }, asset] };
+    expect(parsePortableAsset(body)).toEqual({
+      version: "0.8.49", name: asset.name, url: asset.browser_download_url, size: 1024, sha256: digest.toLowerCase(),
+    });
+    expect(parsePortableAsset({ ...body, assets: [{ ...asset, digest: undefined }] })).toBeUndefined();
+    expect(parsePortableAsset({ ...body, assets: [{ ...asset, digest: `sha1:${"a".repeat(40)}` }] })).toBeUndefined();
+    expect(parsePortableAsset({ ...body, assets: [{ ...asset, name: "SealSVN-0.8.48-portable.exe" }] })).toBeUndefined();
+    expect(parsePortableAsset({ ...body, assets: [{ ...asset, browser_download_url: "https://example.test/SealSVN-0.8.49-portable.exe" }] })).toBeUndefined();
+    expect(parsePortableAsset({ ...body, assets: [{ ...asset, size: 0 }] })).toBeUndefined();
+    expect(parsePortableAsset({ ...body, prerelease: true })).toBeUndefined();
+  });
+
+  it("follows a download only to GitHub release hosts over HTTPS", () => {
+    expect(isReleaseDownloadHost("https://github.com/Gaaaamu/SealSVN/releases/download/v1.0.0/a.exe")).toBe(true);
+    expect(isReleaseDownloadHost("https://release-assets.githubusercontent.com/github-production-release-asset/1")).toBe(true);
+    expect(isReleaseDownloadHost("http://release-assets.githubusercontent.com/x")).toBe(false);
+    expect(isReleaseDownloadHost("https://githubusercontent.com.example.test/x")).toBe(false);
+    expect(isReleaseDownloadHost("not a url")).toBe(false);
   });
 
   it("reports a newer release once, until About acknowledges it", async () => {

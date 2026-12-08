@@ -1,6 +1,9 @@
 // Upload the packaged portable as a GitHub Release of the repository named by
 // package.json "repository" (tag v<version> on its default branch), then delete
 // every other release so only the newest stays. Tags are kept.
+// Installed copies update in place from the asset named exactly
+// SealSVN-<version>-portable.exe and refuse it without GitHub's SHA-256 digest,
+// so both are checked before older releases are removed.
 // Needs the GitHub CLI (gh) signed in. The release commit must already be
 // pushed so the tag lands on the released code.
 //
@@ -37,6 +40,12 @@ export function githubRepository(repository) {
   return match[1];
 }
 
+/** GitHub's digest of the uploaded portable, as installed copies will read it. */
+export function portableDigest(release, name) {
+  const asset = release?.assets?.find((candidate) => candidate?.name === name);
+  return typeof asset?.digest === "string" && /^sha256:[0-9a-f]{64}$/iu.test(asset.digest) ? asset.digest : undefined;
+}
+
 /** Releases to delete after publishing `tag`: every other one. */
 export function staleReleaseTags(releases, tag) {
   return releases.map((release) => release.tagName).filter((name) => name && name !== tag);
@@ -63,7 +72,8 @@ export async function publishGithubRelease(argv, root = projectRoot, exec = run)
   const { notes } = parseGithubReleaseArguments(argv);
   const { version, repository } = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
   const repo = githubRepository(repository);
-  const asset = path.join(root, "release", `SealSVN-${version}-portable.exe`);
+  const assetName = `SealSVN-${version}-portable.exe`;
+  const asset = path.join(root, "release", assetName);
   if (!(await stat(asset).catch(() => undefined))?.isFile()) {
     throw new Error(`Portable not found: ${asset}. Run npm run package:desktop first.`);
   }
@@ -75,6 +85,10 @@ export async function publishGithubRelease(argv, root = projectRoot, exec = run)
     "release", "create", tag, asset, "--repo", repo,
     "--title", `SealSVN ${version}`, "--notes", releaseNotes(version, notes), "--latest",
   ], root);
+  const published = JSON.parse(await exec("gh", ["api", `repos/${repo}/releases/tags/${tag}`], root));
+  if (!portableDigest(published, assetName)) {
+    throw new Error(`${tag} was published, but GitHub reports no SHA-256 digest for ${assetName}; installed copies will not update in place from it. Older releases were kept.`);
+  }
   const releases = JSON.parse(await exec("gh", ["release", "list", "--repo", repo, "--limit", "100", "--json", "tagName"], root));
   const removed = staleReleaseTags(releases, tag);
   for (const name of removed) await exec("gh", ["release", "delete", name, "--repo", repo, "--yes"], root);

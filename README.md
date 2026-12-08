@@ -36,7 +36,7 @@ SealSVN replaces Explorer context menus and one-time commit dialogs with a dedic
 ## Install, Update & Uninstall
 
 - First launch asks once where to unpack the app (default: `%LOCALAPPDATA%\SealSVN\app`). Future launches run directly from there without leaving temp folders behind.
-- To update, run a newer `SealSVN-<version>-portable.exe`. It updates the same app directory in place.
+- To update, open **Help → About SealSVN** and choose **Download and Install**, then **Restart to Update**. The download is checked against the SHA-256 that GitHub publishes for the release. Running a newer `SealSVN-<version>-portable.exe` also updates the same app directory in place.
 - To uninstall, run `Uninstall SealSVN.exe` inside the app directory. Local drafts and settings are kept by default.
 
 > **Note:** Releases are currently unsigned, so Windows SmartScreen may show an "Unknown publisher" prompt on first launch.

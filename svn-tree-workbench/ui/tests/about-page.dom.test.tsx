@@ -5,7 +5,7 @@ import { version as appVersion } from "../../package.json";
 import { AboutPage } from "../src/components/AboutPage";
 import { setDocumentLocale } from "../src/i18n";
 import type { SvnEnvironment, UpdateStatus } from "../src/types";
-import type { AboutUpdateProps } from "../src/components/AboutPage";
+import type { AboutInstallProps, AboutUpdateProps } from "../src/components/AboutPage";
 import { renderWorkbench } from "./render-workbench";
 
 afterEach(() => setDocumentLocale("zh-CN"));
@@ -63,6 +63,37 @@ describe("AboutPage updates", () => {
     expect(screen.getByRole("region", { name: "Updates" }).textContent).toContain("Version 99.0.0 is available.");
     await user.click(screen.getByRole("button", { name: "Open Download Page" }));
     expect(props.onOpenDownload).toHaveBeenCalledTimes(1);
+  });
+
+  it("downloads and installs a newer version in the desktop App without the release page", async () => {
+    const user = userEvent.setup();
+    const available: UpdateStatus = { ...UP_TO_DATE, latestVersion: "99.0.0", available: true, unseen: false };
+    const install = { state: { phase: "idle" } as AboutInstallProps["state"], onDownload: vi.fn(), onCancel: vi.fn(), onRestart: vi.fn() };
+    setDocumentLocale("zh-CN");
+    const page = (state: AboutInstallProps["state"]) => (
+      <AboutPage environment={READY_ENVIRONMENT} refreshing={false} onRefresh={vi.fn()} update={update({ status: available, install: { ...install, state } })} onClose={vi.fn()} />
+    );
+    const rendered = renderWorkbench(() => page({ phase: "idle" }), { api: {}, session: {} });
+
+    expect(screen.queryByRole("button", { name: "打开下载页面" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "下载并安装" }));
+    expect(install.onDownload).toHaveBeenCalledTimes(1);
+
+    rendered.rerender(page({ phase: "downloading", received: 42, total: 100 }));
+    expect(screen.getByRole("region", { name: "更新" }).textContent).toContain("正在下载 99.0.0… 42%");
+    expect((screen.getByRole("button", { name: "检查更新" }) as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByRole("button", { name: "取消下载" }));
+    expect(install.onCancel).toHaveBeenCalledTimes(1);
+
+    rendered.rerender(page({ phase: "ready", version: "99.0.0" }));
+    expect(screen.getByRole("region", { name: "更新" }).textContent).toContain("99.0.0 已下载，重启后完成更新。");
+    await user.click(screen.getByRole("button", { name: "重启并更新" }));
+    expect(install.onRestart).toHaveBeenCalledTimes(1);
+
+    rendered.rerender(page({ phase: "failed", code: "verify" }));
+    expect(screen.getByRole("alert").textContent).toBe("下载的文件未通过校验，已删除，请重试。");
+    expect(screen.getByRole("button", { name: "下载并安装" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "打开下载页面" })).toBeTruthy();
   });
 });
 
