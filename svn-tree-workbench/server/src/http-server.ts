@@ -25,6 +25,7 @@ import {
 import {
   isConflictResolutionChoice,
   OperationPostflightError,
+  type RefreshOverviewProgress,
   type SvnService,
 } from "./svn-service.js";
 import type {
@@ -943,7 +944,7 @@ export class WorkbenchHttpServer {
   private async sendCancelableRefreshOverview(
     request: IncomingMessage,
     response: ServerResponse,
-    task: (signal: AbortSignal, onLocal: (snapshot: StatusSnapshot) => void) => Promise<RefreshOverview>,
+    task: (signal: AbortSignal, progress: Required<RefreshOverviewProgress>) => Promise<RefreshOverview>,
   ): Promise<void> {
     const controller = new AbortController();
     const cancel = () => controller.abort();
@@ -958,8 +959,9 @@ export class WorkbenchHttpServer {
       response.write(`${JSON.stringify(value)}\n`);
     };
     try {
-      const overview = await task(controller.signal, (snapshot) => {
-        if (writable()) writeLine({ type: "local", snapshot });
+      const overview = await task(controller.signal, {
+        onLocal: (snapshot) => { if (writable()) writeLine({ type: "local", snapshot }); },
+        onConflicts: (conflicts) => { if (writable()) writeLine({ type: "conflicts", conflicts }); },
       });
       if (writable()) {
         const { local: _local, ...rest } = overview;
@@ -1576,15 +1578,15 @@ export class WorkbenchHttpServer {
           }, session.info)));
     } else if (url.pathname === "/api/refresh-overview" && method === "GET") {
       const includeExternals = booleanQuery(url.searchParams.get("includeExternals"), false, "includeExternals");
-      // NDJSON: the local snapshot is written as soon as it is ready, then the
-      // rest of the overview. An error before the first line is an ordinary
+      // NDJSON: the local snapshot and then the conflict inventory are written
+      // as soon as each is ready, then the rest of the overview. An error before the first line is an ordinary
       // JSON error response; an error after it is a final `error` line.
-      await this.sendCancelableRefreshOverview(request, response, (signal, onLocal) =>
+      await this.sendCancelableRefreshOverview(request, response, (signal, progress) =>
         this.withSessionCredentials(session.id, async (credentials) =>
           this.service.refreshOverview(requireScope(), { includeExternals, unfollowedPaths: await unfollowedForChanges() }, {
             signal,
             ...(credentials ? { credentials } : {}),
-          }, session.info, { onLocal })));
+          }, session.info, progress)));
     } else if (url.pathname === "/api/diff" && method === "GET") {
       await this.sendCancelableJson(request, response, (signal) =>
         this.service.diff(requireScope(), url.searchParams.get("path") ?? "", signal, session.info));

@@ -80,6 +80,7 @@ export interface ApiErrorPresentation {
 const HTTP_ERROR_KEYS: Partial<Record<string, MessageKey>> = {
   OPERATION_PLAN_BLOCKED: "errors.http.OPERATION_PLAN_BLOCKED",
   PREVIEW_CONFLICT: "errors.http.PREVIEW_CONFLICT",
+  CONFLICT_RESOLVED: "errors.http.CONFLICT_RESOLVED",
   SVN_LOCK_ALREADY_HELD: "errors.http.SVN_LOCK_ALREADY_HELD",
   SESSION_BUSY: "errors.http.SESSION_BUSY",
 };
@@ -167,6 +168,7 @@ export function withStatusTree(payload: StatusSnapshotPayload): StatusSnapshot {
 
 type RefreshOverviewLine =
   | { type: "local"; snapshot: StatusSnapshotPayload }
+  | { type: "conflicts"; conflicts: ConflictInventory }
   | ({ type: "overview" } & Omit<RefreshOverview, "local">)
   | ({ type: "error" } & Record<string, unknown>);
 
@@ -312,14 +314,16 @@ export class ApiClient {
   }
 
   /**
-   * Refresh arrives as NDJSON: first the local snapshot, then conflicts and
-   * the remote check. `onLocal` receives the local snapshot as soon as it
-   * arrives, so the Changes view does not wait for a slow repository.
+   * Refresh arrives as NDJSON: the local snapshot, then the conflict
+   * inventory, then the remote check. `onLocal` and `onConflicts` receive
+   * theirs as soon as they arrive, so neither the Changes view nor the
+   * conflict list waits for a slow repository.
    */
   async refreshOverview(
     includeExternals: boolean,
     signal?: AbortSignal,
     onLocal?: (snapshot: StatusSnapshot) => void,
+    onConflicts?: (conflicts: ConflictInventory) => void,
   ): Promise<RefreshOverview> {
     const response = await fetch(`/api/refresh-overview?includeExternals=${includeExternals ? "true" : "false"}`, {
       signal,
@@ -329,6 +333,7 @@ export class ApiClient {
       const overview = await readJsonResponse<RefreshOverview>(response);
       const snapshot = withStatusTree(overview.local.snapshot);
       onLocal?.(snapshot);
+      onConflicts?.(overview.conflicts);
       return { ...overview, local: { state: "complete", snapshot } };
     }
     let snapshot: StatusSnapshot | undefined;
@@ -338,6 +343,8 @@ export class ApiClient {
         if (line.type === "local") {
           snapshot = withStatusTree(line.snapshot);
           onLocal?.(snapshot);
+        } else if (line.type === "conflicts") {
+          onConflicts?.(line.conflicts);
         } else if (line.type === "overview" && snapshot) {
           return { local: { state: "complete", snapshot }, conflicts: line.conflicts, repository: line.repository };
         } else if (line.type === "error") {

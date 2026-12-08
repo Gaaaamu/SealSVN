@@ -126,6 +126,24 @@ describe("owner-aware conflict inventory", () => {
     expect(externalRemoteCalls.every((call) => !call.hasCredentials)).toBe(true);
   });
 
+  it("keeps conflicts inside externals when Incoming leaves externals out", async () => {
+    const paths = await fixture();
+    const runner = new ConflictInventoryRunner(paths.mainRoot, paths.externalRoot, paths.nestedRoot);
+    const service = new SvnService(runner);
+
+    const overview = await service.refreshOverview(paths.mainRoot, { includeExternals: false });
+
+    // Excluding externals from Incoming must not make their conflicts look resolved.
+    expect(overview.conflicts.state).toBe("complete");
+    expect(overview.conflicts.conflicts.map((target) => target.path)).toEqual([
+      "main.txt",
+      "vendor/nested/tree.txt",
+      "vendor/property.txt",
+    ]);
+    expect(overview.repository.snapshot?.groups.map((group) => group.path)).toEqual(["."]);
+    expect(runner.calls.filter((call) => call.args[0] === "status" && call.args.includes("--show-updates"))).toHaveLength(1);
+  });
+
   it("returns structured partial components when an external owner cannot be scanned", async () => {
     const paths = await fixture();
     const service = new SvnService(new ConflictInventoryRunner(

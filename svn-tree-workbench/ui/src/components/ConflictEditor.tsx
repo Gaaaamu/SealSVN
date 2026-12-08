@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { ApiClient, isAuthRequired } from "../api";
+import { ApiClient, ApiError, isAuthRequired } from "../api";
 import type {
   ConflictArtifact,
   ConflictDocument,
@@ -279,6 +279,8 @@ export function ConflictEditor({
   const [dirty, setDirty] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
+  // The open path was resolved after the list was read (often outside SealSVN).
+  const [resolvedElsewhere, setResolvedElsewhere] = useState(false);
   const [currentHunk, setCurrentHunk] = useState(0);
   const [acknowledgeAdditionalAspects, setAcknowledgeAdditionalAspects] = useState(false);
   const [acknowledgeMarkers, setAcknowledgeMarkers] = useState(false);
@@ -403,6 +405,8 @@ export function ConflictEditor({
       if (dirty) return;
       invalidateReviewedWrite();
       setSelectedPath("");
+      setError(undefined);
+      setResolvedElsewhere(false);
       setDocument(undefined);
       setResult("");
       setDirty(false);
@@ -420,6 +424,7 @@ export function ConflictEditor({
     requestController.current = controller;
     setLoading(true);
     setError(undefined);
+    setResolvedElsewhere(false);
     setDocument(undefined);
     setResult("");
     setDirty(false);
@@ -430,8 +435,12 @@ export function ConflictEditor({
       const nextResult = working?.state === "text" ? editorText(working.text ?? "") : "";
       const draft = conflictDraftsCurrent.current.get(next.path);
       const restored = draft && draft.token === next.token ? draft : undefined;
-      // A draft written against another version of the document is stale.
-      if (draft && !restored) dropConflictDraft(next.path);
+      // A draft written against another version of the document is stale;
+      // say so rather than let the unsaved merge result vanish unnoticed.
+      if (draft && !restored) {
+        dropConflictDraft(next.path);
+        onNotice(t("conflict.error.draftOutdated", { path: next.path }), "error");
+      }
       if (restored) {
         historyReference.current = restored.history;
         setHistoryAvailability({
@@ -454,13 +463,20 @@ export function ConflictEditor({
           if (requestController.current !== controller || controller.signal.aborted) return;
           await loadConflict(path);
         });
+      } else if (caught instanceof ApiError && caught.code === "CONFLICT_RESOLVED") {
+        // Nothing is left to edit here: drop its draft and reread the list,
+        // which then moves on to the next conflict.
+        dropConflictDraft(path);
+        setResolvedElsewhere(true);
+        setError(t("conflict.error.resolvedElsewhere"));
+        onRefreshInventory();
       } else {
         setError(caught instanceof Error ? caught.message : t("conflict.error.load"));
       }
     } finally {
       if (requestController.current === controller && !controller.signal.aborted) setLoading(false);
     }
-  }, [api, dropConflictDraft, invalidateReviewedWrite, onAuthenticationRequired, restartResultHistory, t]);
+  }, [api, dropConflictDraft, invalidateReviewedWrite, onAuthenticationRequired, onNotice, onRefreshInventory, restartResultHistory, t]);
 
   const transitionToPath = useCallback((path: string) => {
     draftVersion.current += 1;
@@ -468,6 +484,7 @@ export function ConflictEditor({
     requestController.current?.abort();
     setLoading(false);
     setError(undefined);
+    setResolvedElsewhere(false);
     setDocument(undefined);
     setResult("");
     restartResultHistory("");
@@ -883,12 +900,14 @@ export function ConflictEditor({
       } else {
         if (writeIntentReference.current === lease) writeIntentReference.current = undefined;
         onReleaseWriteIntent(lease);
-        onNotice(caught instanceof Error ? caught.message : t("conflict.error.previewWrite"), "error");
+        const resolved = caught instanceof ApiError && caught.code === "CONFLICT_RESOLVED";
+        onNotice(resolved ? t("conflict.error.resolvedElsewhere") : caught instanceof Error ? caught.message : t("conflict.error.previewWrite"), "error");
+        if (resolved) onRefreshInventory();
       }
     } finally {
       if (finishConflictWriteRequest(writeRequestGate.current, ticket)) setSaving(false);
     }
-  }, [api, onAcquireWriteIntent, onAuthenticationRequired, onNotice, onReleaseWriteIntent, t, writeIntentIsCurrent]);
+  }, [api, onAcquireWriteIntent, onAuthenticationRequired, onNotice, onRefreshInventory, onReleaseWriteIntent, t, writeIntentIsCurrent]);
 
   const reviewSave = useCallback(async (mode: ConflictResolutionMode) => {
     if (!document || !canEditDocument) return;
@@ -1172,7 +1191,9 @@ export function ConflictEditor({
         ) : null}
 
         {loading ? <div class="conflict-loading"><Spinner label={t("conflict.editor.loading")} /></div> : error ? (
-          <div class="error-state"><span>{error}</span><Button compact icon="refresh" onClick={() => void loadConflict(selectedPath)}>{t("conflict.action.tryAgain")}</Button></div>
+          resolvedElsewhere ? (
+            <div class="empty-state" role="status"><span>{error}</span>{inventoryScanning ? <Spinner label={t("conflict.editor.updatingList")} /> : null}</div>
+          ) : <div class="error-state"><span>{error}</span><Button compact icon="refresh" onClick={() => void loadConflict(selectedPath)}>{t("conflict.action.tryAgain")}</Button></div>
         ) : document ? (
           <>
             {selectedPathStale || (!readOnly && !writeInFlight && !awaitingPostflight && !routedAway && !canEditDocument) ? (

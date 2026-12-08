@@ -99,7 +99,10 @@ export function routeConflict(document: {
     };
   }
 
-  if (classification === "text" && document.editable) {
+  // Text plus property: the editor merges the content, and marking it
+  // resolved asks the user to acknowledge the property aspect as well.
+  const mergeableCombined = classification === "combined" && aspectSet.has("text") && !aspectSet.has("tree");
+  if ((classification === "text" || mergeableCombined) && document.editable) {
     return {
       route: "text-merge",
       reasonKey: "conflict.route.textReason",

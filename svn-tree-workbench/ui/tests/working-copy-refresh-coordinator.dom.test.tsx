@@ -132,6 +132,62 @@ describe("useWorkingCopyRefreshCoordinator", () => {
     await waitFor(() => expect(onStatusSnapshot).toHaveBeenCalledWith(status("offline")));
     expect(latest!.repositorySnapshot).toEqual(repository());
   });
+  it("shows conflicts and frees Refresh as soon as the local results are in, while Incoming is still checked", async () => {
+    const remote = createDeferred<RefreshOverview>();
+    const found: ConflictInventory = {
+      ...conflicts(),
+      conflicts: [{ path: "src/main.txt", itemStatus: "conflicted", propertyStatus: "none", treeConflicted: false, owner: { kind: "working-copy", path: ".", scopePath: info.scopePath, workingCopyRoot: info.workingCopyRoot } }],
+    } as ConflictInventory;
+    const refreshOverview = vi.fn((_includeExternals: boolean, _signal: AbortSignal, onLocal: (snapshot: StatusSnapshot) => void, onConflicts: (inventory: ConflictInventory) => void) => {
+      onLocal(status("local"));
+      onConflicts(found);
+      return remote.promise;
+    });
+    let latest: ReturnType<typeof useWorkingCopyRefreshCoordinator> | undefined;
+    renderWorkbench(() => <Probe
+      options={options({ api: { refreshOverview } as unknown as ApiClient })}
+      onReady={(coordinator) => { latest = coordinator; }}
+    />, { api: {}, session: {} });
+
+    const pending = latest!.refreshStatus();
+    await waitFor(() => expect(latest!.conflictedPaths).toEqual(["src/main.txt"]));
+    expect(latest!.refreshing).toBe(false);
+    expect(latest!.repositoryCheckState.state).toBe("checking");
+
+    remote.resolve({ local: { state: "complete", snapshot: status("local") }, conflicts: found, repository: { state: "complete", snapshot: repository(), issues: [] } });
+    await pending;
+    await waitFor(() => expect(latest!.repositoryCheckState.state).toBe("complete"));
+    expect(latest!.conflictedPaths).toEqual(["src/main.txt"]);
+  });
+
+  it("leaves Incoming retryable, not checking forever, when a job's refresh replaces it", async () => {
+    const refreshOverview = vi.fn((_includeExternals: boolean, signal: AbortSignal, onLocal: (snapshot: StatusSnapshot) => void, onConflicts: (inventory: ConflictInventory) => void) => {
+      onLocal(status("local"));
+      onConflicts(conflicts());
+      return new Promise<RefreshOverview>((_resolve, reject) => {
+        signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+      });
+    });
+    const api = {
+      refreshOverview,
+      status: vi.fn().mockResolvedValue(status("after job")),
+      conflicts: vi.fn().mockResolvedValue(conflicts()),
+    } as unknown as ApiClient;
+    let latest: ReturnType<typeof useWorkingCopyRefreshCoordinator> | undefined;
+    renderWorkbench(() => <Probe
+      options={options({ api })}
+      onReady={(coordinator) => { latest = coordinator; }}
+    />, { api: {}, session: {} });
+
+    const refresh = latest!.refreshStatus();
+    await waitFor(() => expect(latest!.repositoryCheckState.state).toBe("checking"));
+    await waitFor(() => expect(latest!.refreshing).toBe(false));
+
+    await latest!.refreshAfterJob();
+    await refresh;
+    await waitFor(() => expect(latest!.repositoryCheckState.state).toBe("cancelled"));
+  });
+
   it("suppresses a late old-working-copy response after scope switch and unmount", async () => {
     const lateOverview = createDeferred<RefreshOverview>();
     const onStatusSnapshot = vi.fn();

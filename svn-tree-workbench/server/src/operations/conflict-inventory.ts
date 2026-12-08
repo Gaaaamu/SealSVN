@@ -6,6 +6,7 @@ import {
   parseConflictMarkerHunks,
   type ConflictDocumentSnapshot,
 } from "../conflicts.js";
+import { WorkbenchHttpError } from "../http-errors.js";
 import { resolvePathWithin, toRelativeDisplayPath, toSvnPathArgument } from "../path-security.js";
 import { runLocalStatusScan, runTargetedStatusScan } from "../local-status-scan.js";
 import { repositoryUrlsEqual } from "../repository-url.js";
@@ -339,7 +340,9 @@ export async function conflictSnapshot(
     if (scan.inventory.state === "partial") {
       throw new Error("Conflict inventory is incomplete; retry the scan before opening this path.");
     }
-    throw new Error("SVN no longer reports conflict metadata for the requested path.");
+    // Resolved since the list was read, often outside SealSVN (`svn resolve`,
+    // another client): a state the editor explains rather than an error.
+    throw new WorkbenchHttpError("CONFLICT_RESOLVED", "SVN no longer reports conflict metadata for the requested path.");
   }
   const ownerInfo = await ctx.info(target.ownerInfo.scopePath, execution.signal);
   if (

@@ -239,6 +239,33 @@ export interface StatusOptions {
 export interface RefreshOverviewProgress {
   /** The primary local snapshot, before conflicts and the remote scan finish. */
   onLocal?: (snapshot: StatusSnapshot) => void;
+  /** The conflict inventory of every owner's local scan, before the remote scan finishes. */
+  onConflicts?: (conflicts: ConflictInventory) => void;
+}
+
+/**
+ * The Incoming scan. Without `--verbose` SVN lists only what changed on
+ * either side or carries a lock, which is all Incoming shows; listing every
+ * clean file made a large working copy slow and hit the XML safety limits.
+ */
+function repositoryStatusArgs(scopePath: string): string[] {
+  return ["status", "--xml", "--show-updates", "--ignore-externals", "--non-interactive", "--", toSvnPathArgument(scopePath)];
+}
+
+/** Runs at most `limit` tasks at once, in the order they were requested. */
+function concurrencyLimiter(limit: number): <T>(task: () => Promise<T>) => Promise<T> {
+  let active = 0;
+  const waiting: Array<() => void> = [];
+  return async (task) => {
+    if (active >= limit) await new Promise<void>((resolve) => waiting.push(resolve));
+    active += 1;
+    try {
+      return await task();
+    } finally {
+      active -= 1;
+      waiting.shift()?.();
+    }
+  };
 }
 
 function settle<T>(pending: Promise<T>): Promise<PromiseSettledResult<T>> {
@@ -815,6 +842,23 @@ export class SvnService {
       });
       snapshot = await parseStatusXml(result.stdout, info);
     }
+    snapshot = await this.withVersionedPathKinds(snapshot, info, execution);
+    snapshot = await this.annotateConflictArtifacts(snapshot, execution);
+    const isUnfollowed = unfollowedPredicate(options.unfollowedPaths);
+    snapshot = withoutUnfollowed(snapshot, isUnfollowed);
+    return options.expandUnversioned === false ? snapshot : this.expandUnversionedDirectories(snapshot, execution, isUnfollowed);
+  }
+
+  /**
+   * A deleted, missing or conflicted item may not be on disk to stat; SVN
+   * says whether it is a directory. Every status path (Refresh included)
+   * applies this, so a deleted folder is never shown as a file.
+   */
+  private async withVersionedPathKinds(
+    snapshot: StatusSnapshot,
+    info: WorkingCopyInfo,
+    execution: SvnExecutionOptions,
+  ): Promise<StatusSnapshot> {
     const unresolvedKinds = snapshot.items
       .filter((item) => item.isVersioned && !item.isDirectory && ["deleted", "missing", "conflicted"].includes(item.itemStatus))
       .map((item) => item.absolutePath);
@@ -841,12 +885,9 @@ export class SvnService {
           kinds.set(itemPath, isDirectory);
         }
       }
-      snapshot = applyStatusPathKinds(snapshot, kinds);
+      return applyStatusPathKinds(snapshot, kinds);
     }
-    snapshot = await this.annotateConflictArtifacts(snapshot, execution);
-    const isUnfollowed = unfollowedPredicate(options.unfollowedPaths);
-    snapshot = withoutUnfollowed(snapshot, isUnfollowed);
-    return options.expandUnversioned === false ? snapshot : this.expandUnversionedDirectories(snapshot, execution, isUnfollowed);
+    return snapshot;
   }
 
   /**
@@ -931,9 +972,7 @@ export class SvnService {
     // Discovery must never let one command recurse into externals: doing so
     // would also forward the active repository's explicit credentials to every
     // external before we have established its repository identity.
-    const args = ["status", "--xml", "--verbose", "--show-updates", "--ignore-externals"];
-    args.push("--non-interactive", "--", toSvnPathArgument(info.scopePath));
-    const result = await this.runner.run(args, statusRunnerOptions(execution, {
+    const result = await this.runner.run(repositoryStatusArgs(info.scopePath), statusRunnerOptions(execution, {
       cwd: info.scopePath,
       timeoutMs: 5 * 60_000,
     }, true));
@@ -981,7 +1020,7 @@ export class SvnService {
       }
       const externalInfo = await this.info(externalPath, execution.signal);
       const externalResult = await this.runner.run(
-        ["status", "--xml", "--verbose", "--show-updates", "--ignore-externals", "--non-interactive", "--", toSvnPathArgument(externalPath)],
+        repositoryStatusArgs(externalPath),
         statusRunnerOptions(execution, {
           cwd: externalInfo.scopePath,
           timeoutMs: 5 * 60_000,
@@ -1017,14 +1056,14 @@ export class SvnService {
   /**
    * Performs the normal Refresh fan-in without sharing data across HTTP
    * requests. Each verified owner contributes one local status scan (for local
-   * changes, conflicts, and nested-external discovery) and one remote status
-   * scan (for incoming changes). The primary owner identity is always checked
-   * before any component is returned.
+   * changes, conflicts, and nested-external discovery) and, when Incoming
+   * includes it, one remote status scan. The primary owner identity is always
+   * checked before any component is returned.
    *
-   * The primary local and remote scans start together, but the local snapshot
-   * does not wait for the remote one: as soon as it is parsed it goes to
-   * `progress.onLocal`, so a slow or unreachable repository no longer holds
-   * the Changes view back. Conflicts and incoming changes follow in the result.
+   * Local results never wait for the repository: the local snapshot goes to
+   * `progress.onLocal` as soon as it is parsed, and the conflict inventory to
+   * `progress.onConflicts` as soon as every owner's local scan is in. A slow or
+   * unreachable repository then only holds back Incoming.
    */
   async refreshOverview(
     scopeReference: string,
@@ -1037,19 +1076,19 @@ export class SvnService {
     const includeExternals = options.includeExternals ?? false;
     const primaryInfo = await this.info(scopeReference, execution.signal);
     this.assertRepositorySessionIdentity(primaryInfo, expectedIdentity);
-    const remoteArgs = ["status", "--xml", "--verbose", "--show-updates", "--ignore-externals", "--non-interactive", "--", toSvnPathArgument(primaryInfo.scopePath)];
-    // The remote scan has its own controller so a failed local scan stops it
-    // at once instead of leaving it to run until its timeout.
+    // Remote scans have their own controller so a failed local scan stops them
+    // at once instead of leaving them to run until their timeout.
     const remoteController = new AbortController();
     const abortRemote = () => remoteController.abort();
     execution.signal?.addEventListener("abort", abortRemote, { once: true });
     if (execution.signal?.aborted) remoteController.abort();
+    const remoteExecution: SvnExecutionOptions = { ...execution, signal: remoteController.signal };
     const primaryRemote = settle(this.runner.run(
-      remoteArgs,
-      statusRunnerOptions({ ...execution, signal: remoteController.signal }, { cwd: primaryInfo.scopePath, timeoutMs: 5 * 60_000 }, true),
+      repositoryStatusArgs(primaryInfo.scopePath),
+      statusRunnerOptions(remoteExecution, { cwd: primaryInfo.scopePath, timeoutMs: 5 * 60_000 }, true),
     ));
     try {
-      return await this.completeRefreshOverview(primaryInfo, includeExternals, options, execution, primaryRemote, progress);
+      return await this.completeRefreshOverview(primaryInfo, includeExternals, options, execution, remoteExecution, primaryRemote, progress);
     } catch (error) {
       remoteController.abort();
       throw error;
@@ -1063,6 +1102,7 @@ export class SvnService {
     includeExternals: boolean,
     options: Pick<StatusOptions, "unfollowedPaths">,
     execution: SvnExecutionOptions,
+    remoteExecution: SvnExecutionOptions,
     primaryRemotePending: Promise<PromiseSettledResult<SvnRunResult>>,
     progress: RefreshOverviewProgress,
   ): Promise<RefreshOverview> {
@@ -1072,13 +1112,16 @@ export class SvnService {
     });
     if (execution.signal?.aborted) throw new DOMException("Aborted", "AbortError");
 
-    let aggregateStatusXmlBytes = Buffer.byteLength(primaryLocal.stdout, "utf8");
-    assertRefreshOverviewXmlWithinLimits(aggregateStatusXmlBytes);
+    let localStatusXmlBytes = Buffer.byteLength(primaryLocal.stdout, "utf8");
+    assertRefreshOverviewXmlWithinLimits(localStatusXmlBytes);
 
     const isUnfollowed = unfollowedPredicate(options.unfollowedPaths);
     const localSnapshot = await this.expandUnversionedDirectories(
       withoutUnfollowed(
-        await this.annotateConflictArtifacts(await parseStatusXml(primaryLocal.stdout, primaryInfo), execution),
+        await this.annotateConflictArtifacts(
+          await this.withVersionedPathKinds(await parseStatusXml(primaryLocal.stdout, primaryInfo), primaryInfo, execution),
+          execution,
+        ),
         isUnfollowed,
       ),
       execution,
@@ -1096,10 +1139,9 @@ export class SvnService {
       owner: ConflictOwner;
       info?: WorkingCopyInfo;
       localXml?: string;
-      remoteXml?: string;
       identityError?: unknown;
       localError?: unknown;
-      remoteError?: unknown;
+      remote?: Promise<PromiseSettledResult<SvnRunResult>>;
     };
     const externalRecords: OverviewOwnerRecord[] = [];
     const conflictIssues: ConflictScanIssue[] = [];
@@ -1114,66 +1156,69 @@ export class SvnService {
     const addRepositoryIssue = (owner: ConflictOwner, stage: RefreshOverviewIssue["stage"], error: unknown) => {
       repositoryIssues.push({ component: "repository", ownerKind: owner.kind, ownerPath: owner.path, stage, message: describeError(error) });
     };
+    const remoteSlot = concurrencyLimiter(REFRESH_OVERVIEW_EXTERNAL_CONCURRENCY);
 
-    if (includeExternals) {
-      const initialExternalPaths = parseExternalPathsXml(primaryLocal.stdout, primaryInfo, MAX_REPOSITORY_EXTERNAL_OWNERS);
-      await runDynamicOwnerQueue<string>({
-        initial: initialExternalPaths,
-        concurrency: REFRESH_OVERVIEW_EXTERNAL_CONCURRENCY,
-        maxItems: MAX_REPOSITORY_EXTERNAL_OWNERS,
-        key: (candidate) => nativePathKey(canonicalPolicyPath(path.resolve(candidate))),
-        ...(execution.signal ? { signal: execution.signal } : {}),
-        worker: async (candidate, enqueue) => {
-          const candidatePath = path.resolve(candidate);
-          const provisionalOwner: ConflictOwner = {
-            kind: "external",
-            path: toRelativeDisplayPath(primaryInfo.scopePath, candidatePath),
-            scopePath: candidatePath,
-            workingCopyRoot: candidatePath,
-          };
-          let externalInfo: WorkingCopyInfo;
-          try {
-            const validatedPath = await resolvePathWithin(candidatePath, primaryInfo.scopePath, primaryInfo.workingCopyRoot);
-            externalInfo = await this.info(validatedPath, execution.signal);
-            await resolvePathWithin(validatedPath, externalInfo.scopePath, externalInfo.workingCopyRoot);
-          } catch (error) {
-            externalRecords.push({ owner: provisionalOwner, identityError: error });
-            return;
-          }
-          const owner: ConflictOwner = {
-            kind: "external",
-            path: toRelativeDisplayPath(primaryInfo.scopePath, externalInfo.scopePath),
-            scopePath: externalInfo.scopePath,
-            workingCopyRoot: externalInfo.workingCopyRoot,
-          };
-          const externalRemoteArgs = ["status", "--xml", "--verbose", "--show-updates", "--ignore-externals", "--non-interactive", "--", toSvnPathArgument(externalInfo.scopePath)];
-          const [local, remote] = await Promise.allSettled([
-            runLocalStatusScan(this.runner, externalInfo.scopePath, {
-              cwd: externalInfo.scopePath,
-              ...(execution.signal ? { signal: execution.signal } : {}),
-            }),
-            this.runner.run(externalRemoteArgs, statusRunnerOptions(execution, {
-              cwd: externalInfo.scopePath,
-              timeoutMs: 5 * 60_000,
-            }, sameCredentialRepository(primaryInfo, externalInfo))),
-          ]);
-          if (execution.signal?.aborted) throw new DOMException("Aborted", "AbortError");
-          const record: OverviewOwnerRecord = {
-            owner,
-            info: externalInfo,
-            ...(local.status === "fulfilled" ? { localXml: local.value.stdout } : { localError: local.reason }),
-            ...(remote.status === "fulfilled" ? { remoteXml: remote.value.stdout } : { remoteError: remote.reason }),
-          };
-          if (record.localXml) aggregateStatusXmlBytes += Buffer.byteLength(record.localXml, "utf8");
-          if (record.remoteXml) aggregateStatusXmlBytes += Buffer.byteLength(record.remoteXml, "utf8");
-          assertRefreshOverviewXmlWithinLimits(aggregateStatusXmlBytes);
-          externalRecords.push(record);
-          if (record.localXml) {
-            for (const child of parseExternalPathsXml(record.localXml, externalInfo, MAX_REPOSITORY_EXTERNAL_OWNERS)) enqueue(child);
-          }
-        },
-      });
-    }
+    // Externals are always inspected for conflicts, as the conflict inventory
+    // does: whether Incoming includes externals is a repository-view choice,
+    // and a conflict must never drop out of the list because of it.
+    const initialExternalPaths = parseExternalPathsXml(primaryLocal.stdout, primaryInfo, MAX_REPOSITORY_EXTERNAL_OWNERS);
+    await runDynamicOwnerQueue<string>({
+      initial: initialExternalPaths,
+      concurrency: REFRESH_OVERVIEW_EXTERNAL_CONCURRENCY,
+      maxItems: MAX_REPOSITORY_EXTERNAL_OWNERS,
+      key: (candidate) => nativePathKey(canonicalPolicyPath(path.resolve(candidate))),
+      ...(execution.signal ? { signal: execution.signal } : {}),
+      worker: async (candidate, enqueue) => {
+        const candidatePath = path.resolve(candidate);
+        const provisionalOwner: ConflictOwner = {
+          kind: "external",
+          path: toRelativeDisplayPath(primaryInfo.scopePath, candidatePath),
+          scopePath: candidatePath,
+          workingCopyRoot: candidatePath,
+        };
+        let externalInfo: WorkingCopyInfo;
+        try {
+          const validatedPath = await resolvePathWithin(candidatePath, primaryInfo.scopePath, primaryInfo.workingCopyRoot);
+          externalInfo = await this.info(validatedPath, execution.signal);
+          await resolvePathWithin(validatedPath, externalInfo.scopePath, externalInfo.workingCopyRoot);
+        } catch (error) {
+          if (execution.signal?.aborted) throw error;
+          externalRecords.push({ owner: provisionalOwner, identityError: error });
+          return;
+        }
+        const owner: ConflictOwner = {
+          kind: "external",
+          path: toRelativeDisplayPath(primaryInfo.scopePath, externalInfo.scopePath),
+          scopePath: externalInfo.scopePath,
+          workingCopyRoot: externalInfo.workingCopyRoot,
+        };
+        // Started here, awaited only after the conflict inventory is out.
+        const remote = includeExternals
+          ? settle(remoteSlot(() => this.runner.run(repositoryStatusArgs(externalInfo.scopePath), statusRunnerOptions(remoteExecution, {
+            cwd: externalInfo.scopePath,
+            timeoutMs: 5 * 60_000,
+          }, sameCredentialRepository(primaryInfo, externalInfo)))))
+          : undefined;
+        const record: OverviewOwnerRecord = { owner, info: externalInfo, ...(remote ? { remote } : {}) };
+        try {
+          record.localXml = (await runLocalStatusScan(this.runner, externalInfo.scopePath, {
+            cwd: externalInfo.scopePath,
+            ...(execution.signal ? { signal: execution.signal } : {}),
+          })).stdout;
+        } catch (error) {
+          if (execution.signal?.aborted) throw error;
+          record.localError = error;
+        }
+        if (record.localXml) {
+          localStatusXmlBytes += Buffer.byteLength(record.localXml, "utf8");
+          assertRefreshOverviewXmlWithinLimits(localStatusXmlBytes);
+        }
+        externalRecords.push(record);
+        if (record.localXml) {
+          for (const child of parseExternalPathsXml(record.localXml, externalInfo, MAX_REPOSITORY_EXTERNAL_OWNERS)) enqueue(child);
+        }
+      },
+    });
 
     const conflictTargets: ConflictTarget[] = [];
     const targetKeys = new Set<string>();
@@ -1209,49 +1254,85 @@ export class SvnService {
       }
     };
     await collectConflicts(primaryOwner, primaryInfo, primaryLocal.stdout);
-    for (const record of externalRecords.sort((left, right) => compareCaseInsensitiveText(left.owner.path, right.owner.path))) {
+    externalRecords.sort((left, right) => compareCaseInsensitiveText(left.owner.path, right.owner.path));
+    for (const record of externalRecords) {
       if (record.identityError) {
         addConflictIssue(record.owner, "identity", record.identityError);
-        addRepositoryIssue(record.owner, "identity", record.identityError);
+        if (includeExternals) addRepositoryIssue(record.owner, "identity", record.identityError);
         continue;
       }
       if (!record.info) continue;
       if (record.localError) addConflictIssue(record.owner, "status", record.localError);
       if (record.localXml) await collectConflicts(record.owner, record.info, record.localXml);
-      if (record.remoteError) addRepositoryIssue(record.owner, "status", record.remoteError);
     }
     conflictTargets.sort((left, right) => compareCaseInsensitiveText(left.path, right.path));
     conflictIssues.sort((left, right) => compareCaseInsensitiveText(`${left.ownerPath}\0${left.stage}`, `${right.ownerPath}\0${right.stage}`));
-
-    const primaryRemote = await primaryRemotePending;
+    const conflicts: ConflictInventory = {
+      generatedAt: new Date().toISOString(),
+      state: conflictIssues.length ? "partial" : "complete",
+      conflicts: conflictTargets,
+      issues: conflictIssues,
+    };
     if (execution.signal?.aborted) throw new DOMException("Aborted", "AbortError");
-    if (primaryRemote.status === "fulfilled") {
-      aggregateStatusXmlBytes += Buffer.byteLength(primaryRemote.value.stdout, "utf8");
-      assertRefreshOverviewXmlWithinLimits(aggregateStatusXmlBytes);
-    }
+    progress.onConflicts?.(conflicts);
+
+    const repository = await this.collectRepositoryOverview(primaryInfo, primaryOwner, includeExternals, primaryRemotePending, externalRecords, addRepositoryIssue);
+    if (execution.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+    repositoryIssues.sort((left, right) => compareCaseInsensitiveText(`${left.ownerPath}\0${left.stage}`, `${right.ownerPath}\0${right.stage}`));
+    return {
+      local: { state: "complete", snapshot: localSnapshot },
+      conflicts,
+      repository: repository
+        ? { state: repositoryIssues.length ? "partial" : "complete", snapshot: repository, issues: repositoryIssues }
+        : { state: "failed", issues: repositoryIssues },
+    };
+  }
+
+  /**
+   * The Incoming part of a Refresh. A repository answer that cannot be used
+   * (unreachable, too large, unparsable) is reported as an issue of this part
+   * only; it never discards the local snapshot or the conflict inventory that
+   * were already delivered. Returns undefined when the primary scan failed.
+   */
+  private async collectRepositoryOverview(
+    primaryInfo: WorkingCopyInfo,
+    primaryOwner: ConflictOwner,
+    includeExternals: boolean,
+    primaryRemotePending: Promise<PromiseSettledResult<SvnRunResult>>,
+    externalRecords: ReadonlyArray<{ owner: ConflictOwner; info?: WorkingCopyInfo; remote?: Promise<PromiseSettledResult<SvnRunResult>> }>,
+    addRepositoryIssue: (owner: ConflictOwner, stage: RefreshOverviewIssue["stage"], error: unknown) => void,
+  ): Promise<RepositoryStatusSnapshot | undefined> {
+    const primaryRemote = await primaryRemotePending;
     if (primaryRemote.status === "rejected") {
       addRepositoryIssue(primaryOwner, "status", primaryRemote.reason);
-      repositoryIssues.sort((left, right) => compareCaseInsensitiveText(`${left.ownerPath}\0${left.stage}`, `${right.ownerPath}\0${right.stage}`));
-      return {
-        local: { state: "complete", snapshot: localSnapshot },
-        conflicts: {
-          generatedAt: new Date().toISOString(),
-          state: conflictIssues.length ? "partial" : "complete",
-          conflicts: conflictTargets,
-          issues: conflictIssues,
-        },
-        repository: { state: "failed", issues: repositoryIssues },
-      };
+      return undefined;
     }
-
-    const primaryRepository = await parseRepositoryStatusXml(primaryRemote.value.stdout, primaryInfo, false);
+    let remoteStatusXmlBytes = Buffer.byteLength(primaryRemote.value.stdout, "utf8");
+    let primaryRepository: RepositoryStatusSnapshot;
+    try {
+      assertRefreshOverviewXmlWithinLimits(remoteStatusXmlBytes);
+      primaryRepository = await parseRepositoryStatusXml(primaryRemote.value.stdout, primaryInfo, false);
+      assertStatusResultWithinLimits(
+        primaryRepository.groups.reduce((count, group) => count + group.items.length, 0),
+        "SVN refresh overview aggregate result",
+      );
+    } catch (error) {
+      addRepositoryIssue(primaryOwner, "status", error);
+      return undefined;
+    }
     const groups = [...primaryRepository.groups];
     let totalItemCount = groups.reduce((count, group) => count + group.items.length, 0);
-    assertStatusResultWithinLimits(totalItemCount, "SVN refresh overview aggregate result");
     for (const record of externalRecords) {
-      if (!record.info || !record.remoteXml) continue;
+      if (!includeExternals || !record.info || !record.remote) continue;
+      const remote = await record.remote;
+      if (remote.status === "rejected") {
+        addRepositoryIssue(record.owner, "status", remote.reason);
+        continue;
+      }
       try {
-        const externalSnapshot = await parseRepositoryStatusXml(record.remoteXml, primaryInfo, true, record.info, {
+        remoteStatusXmlBytes += Buffer.byteLength(remote.value.stdout, "utf8");
+        assertRefreshOverviewXmlWithinLimits(remoteStatusXmlBytes);
+        const externalSnapshot = await parseRepositoryStatusXml(remote.value.stdout, primaryInfo, true, record.info, {
           maxResultItems: MAX_STATUS_RESULT_ITEMS - totalItemCount,
           resultSubject: "SVN refresh overview aggregate result",
         });
@@ -1267,26 +1348,11 @@ export class SvnService {
       }
     }
     groups.sort((left, right) => compareCaseInsensitiveText(left.path, right.path));
-    repositoryIssues.sort((left, right) => compareCaseInsensitiveText(`${left.ownerPath}\0${left.stage}`, `${right.ownerPath}\0${right.stage}`));
-    const repositorySnapshot: RepositoryStatusSnapshot = {
+    return {
       ...primaryRepository,
       includeExternals,
       hasRemoteChanges: groups.some((group) => group.items.some((item) => item.outOfDate)),
       groups,
-    };
-    return {
-      local: { state: "complete", snapshot: localSnapshot },
-      conflicts: {
-        generatedAt: new Date().toISOString(),
-        state: conflictIssues.length ? "partial" : "complete",
-        conflicts: conflictTargets,
-        issues: conflictIssues,
-      },
-      repository: {
-        state: repositoryIssues.length ? "partial" : "complete",
-        snapshot: repositorySnapshot,
-        issues: repositoryIssues,
-      },
     };
   }
 

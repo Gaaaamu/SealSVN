@@ -71,8 +71,16 @@ export function useWorkingCopyRefreshCoordinator({
   const conflictPromise = useRef<Promise<ConflictRefreshResult>>();
   const conflictInventoryReference = useRef<ConflictInventory>();
   const repositoryGeneration = useRef(0);
+  const repositoryGenerationOwner = useRef<AbortController>();
 
-  const beginRepositorySnapshotGeneration = useCallback(() => {
+  /**
+   * Starts a new Incoming result generation; results of older ones are
+   * ignored. A Repository Check passes its controller, so a newer Refresh or
+   * check also stops its SVN process instead of letting it run unseen.
+   */
+  const beginRepositorySnapshotGeneration = useCallback((owner?: AbortController) => {
+    if (repositoryGenerationOwner.current !== owner) repositoryGenerationOwner.current?.abort();
+    repositoryGenerationOwner.current = owner;
     repositoryGeneration.current += 1;
     return repositoryGeneration.current;
   }, []);
@@ -145,24 +153,42 @@ export function useWorkingCopyRefreshCoordinator({
     const remoteGeneration = beginRepositorySnapshotGeneration();
     setRepositoryCheckState({ state: "checking" });
     setRefreshing(true);
+    // A newer Refresh starts its own check; anything else that replaces this
+    // request (a job's postflight, a scope change) leaves Incoming unchecked,
+    // so it is shown as cancelled and can be checked again.
+    const settleSuperseded = () => {
+      if (!isRepositorySnapshotGenerationCurrent(remoteGeneration)) return undefined;
+      setRepositoryStale(Boolean(repositorySnapshot));
+      setRepositoryCheckState({ state: "cancelled" });
+      return undefined;
+    };
     try {
-      // The local snapshot arrives before the remote check finishes; show it
-      // at once so a slow repository does not hold the Changes view back.
+      // Local results arrive before the remote check finishes; show each at
+      // once so a slow repository holds back neither the Changes view nor the
+      // conflict list. Refresh is available again from then on: a new one
+      // simply replaces the remote check still running.
       let deliveredLocal: StatusSnapshot | undefined;
+      let deliveredConflicts: ConflictInventory | undefined;
       const showLocal = (snapshot: StatusSnapshot) => {
         if (!statusRefreshRequestIsCurrent(statusRequests.current, request)) return;
         deliveredLocal = snapshot;
         onStatusSnapshot(snapshot);
         onResolveNotice?.({ reason: "status-refresh", scope: scopePath });
       };
-      const overview = await api.refreshOverview(includeExternals, request.controller.signal, showLocal);
-      if (!statusRefreshRequestIsCurrent(statusRequests.current, request)) return undefined;
+      const showConflicts = (inventory: ConflictInventory) => {
+        if (!statusRefreshRequestIsCurrent(statusRequests.current, request)) return;
+        deliveredConflicts = inventory;
+        commitConflictInventory(inventory);
+        setConflictScanFailed(inventory.state !== "complete");
+        if (inventory.state === "complete") onResolveNotice?.({ reason: "conflict-scan", scope: scopePath });
+        setRefreshing(false);
+      };
+      const overview = await api.refreshOverview(includeExternals, request.controller.signal, showLocal, showConflicts);
+      if (!statusRefreshRequestIsCurrent(statusRequests.current, request)) return settleSuperseded();
       const next = overview.local.snapshot;
       if (deliveredLocal !== next) showLocal(next);
-      const inventory = overview.conflicts;
-      commitConflictInventory(inventory);
-      setConflictScanFailed(inventory.state !== "complete");
-      if (inventory.state === "complete") onResolveNotice?.({ reason: "conflict-scan", scope: scopePath });
+      const inventory = deliveredConflicts ?? overview.conflicts;
+      if (!deliveredConflicts) showConflicts(inventory);
       if (isRepositorySnapshotGenerationCurrent(remoteGeneration)) {
         setRepositoryCheckState({ state: overview.repository.state, issues: overview.repository.issues });
         if (overview.repository.state === "complete") onResolveNotice?.({ reason: `repository-check:${includeExternals}`, scope: scopePath });
@@ -200,7 +226,7 @@ export function useWorkingCopyRefreshCoordinator({
         conflictInventory: inventory,
       };
     } catch (error) {
-      if (!statusRefreshRequestIsCurrent(statusRequests.current, request)) return undefined;
+      if (!statusRefreshRequestIsCurrent(statusRequests.current, request)) return settleSuperseded();
       if (isRepositorySnapshotGenerationCurrent(remoteGeneration)) {
         setRepositoryStale(true);
         setRepositoryCheckState({ state: "failed", issues: [{ ownerPath: scopePath, message: error instanceof Error ? error.message : String(error) }] });
@@ -270,7 +296,9 @@ export function useWorkingCopyRefreshCoordinator({
     invalidateStatusRefreshRequests(statusRequests.current);
     conflictGeneration.current += 1;
     conflictController.current?.abort();
-  }, [scopePath]);
+    // Incoming results of the previous scope must not land in the next one.
+    beginRepositorySnapshotGeneration();
+  }, [beginRepositorySnapshotGeneration, scopePath]);
 
   return {
     conflictInventory,

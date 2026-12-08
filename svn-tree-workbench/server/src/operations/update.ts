@@ -207,8 +207,11 @@ export async function executeUpdate(
       execution.onProgress?.({ phase: "update", message: `Updating ${target.repositoryUrl} to r${target.revision}.` });
       const result = await ctx.runner.run(
         ["update", ...updateOptions, "--non-interactive", "--", ...chunk.map(toSvnPathArgument)],
+        // SVN prints paths relative to its cwd. Running from the scope keeps
+        // them on the same base as the conflict list (relative to the scope),
+        // so a conflicted row is matched instead of shown twice or "Resolved".
         runnerOptions(execution, {
-          cwd: target.workingCopyRoot,
+          cwd: info.scopePath,
           timeoutMs: 15 * 60_000,
           outputEncoding: "native",
         }, sameCredentialRepository(info, targetOwner)),

@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, type RenderResult } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ApiClient } from "../src/api";
+import { ApiError, type ApiClient } from "../src/api";
 import { ConflictEditor } from "../src/components/ConflictEditor";
 import { createTranslator, documentTranslator, setDocumentLocale } from "../src/i18n";
 import type { ConflictDocument, OperationJobSnapshot } from "../src/types";
@@ -344,7 +344,7 @@ describe("ConflictEditor save escalation", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("still asks before saving a result that keeps conflict markers", async () => {
+  it("saves progress that still has conflict markers, but resolving needs the acknowledgement", async () => {
     const { rendered, previewConflict, executeConflict } = renderWithWrites(markerLineDocument);
     await sidePanes(rendered);
 
@@ -352,14 +352,52 @@ describe("ConflictEditor save escalation", () => {
     const editor = rendered.container.querySelector<HTMLTextAreaElement>(".conflict-result-editor textarea")!;
     fireEvent.input(editor, { target: { value: `${editor.value}extra\n` } });
 
+    // Marking it resolved is held back until the markers are acknowledged.
+    const resolve = screen.getByRole("button", { name: documentTranslator()("conflict.action.saveAndResolve") }) as HTMLButtonElement;
+    expect(resolve.disabled).toBe(true);
+
+    // A plain save keeps the path conflicted, so half-done work is saved as is.
     const save = screen.getByRole("button", { name: documentTranslator()("conflict.action.save") }) as HTMLButtonElement;
     save.click();
-
-    // Escalated: nothing is previewed until the user acknowledges the markers.
-    await waitFor(() => expect(save.disabled === false || previewConflict.mock.calls.length === 0).toBe(true));
-    expect(executeConflict).not.toHaveBeenCalled();
+    await waitFor(() => expect(previewConflict).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(executeConflict).toHaveBeenCalledWith("conflict-preview"));
+    expect(previewConflict.mock.calls[0]?.[0]).toMatchObject({ mode: "save", acknowledgeMarkers: false });
   });
 });
+describe("ConflictEditor when a conflict was resolved elsewhere", () => {
+  it("says so instead of showing an error, and rereads the conflict list", async () => {
+    const onRefreshInventory = vi.fn();
+    const api = {
+      conflict: vi.fn().mockRejectedValue(new ApiError("SVN no longer reports conflict metadata for the requested path.", 409, "CONFLICT_RESOLVED")),
+    } as unknown as ApiClient;
+    renderWorkbench(() => (
+      <ConflictEditor
+        api={api}
+        paths={["Docs/plan.md"]}
+        stalePaths={new Set()}
+        inventoryState="complete"
+        inventoryScanning={false}
+        readOnly={false}
+        onRefreshInventory={onRefreshInventory}
+        onResolvePath={vi.fn()}
+        onDirtyChange={vi.fn()}
+        onRequestDiscardConfirmation={vi.fn().mockResolvedValue(true)}
+        onNotice={vi.fn()}
+        onAcquireWriteIntent={vi.fn()}
+        onReleaseWriteIntent={vi.fn()}
+        onJobStarted={vi.fn()}
+        onAuthenticationRequired={vi.fn()}
+      />
+    ), { api, session: {} });
+
+    const t = documentTranslator();
+    await waitFor(() => expect(screen.getByText(t("conflict.error.resolvedElsewhere")).closest("[role=status]")).toBeTruthy());
+    expect(onRefreshInventory).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: t("conflict.action.tryAgain") })).toBeNull();
+    expect(document.body.textContent).not.toContain("no longer reports conflict metadata");
+  });
+});
+
 describe("ConflictEditor routes conflicts it cannot text-merge", () => {
   it("offers whole-file choices with their consequences for a binary conflict", async () => {
     const rendered = renderConflictEditor(binaryDocument);

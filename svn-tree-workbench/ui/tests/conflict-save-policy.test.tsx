@@ -26,9 +26,19 @@ describe("decideConflictSave", () => {
     })).toEqual({ needsReview: false, reasons: [] });
   });
 
-  it("escalates a routine save that would leave conflict markers behind", () => {
+  it("saves unfinished work as is: the path stays conflicted until it is marked resolved", () => {
+    for (const [text, additionalAspectCount] of [[WITH_MARKERS, 0], [MALFORMED, 0], [CLEAN, 2]] as const) {
+      expect(decideConflictSave({
+        mode: "save",
+        markerScan: scanResultConflictMarkers(text),
+        additionalAspectCount,
+      })).toEqual({ needsReview: false, reasons: [] });
+    }
+  });
+
+  it("escalates marking resolved while conflict markers remain", () => {
     const decision = decideConflictSave({
-      mode: "save",
+      mode: "save-and-resolve",
       markerScan: scanResultConflictMarkers(WITH_MARKERS),
       additionalAspectCount: 0,
     });
@@ -39,7 +49,7 @@ describe("decideConflictSave", () => {
 
   it("escalates malformed markers rather than treating them as none", () => {
     const decision = decideConflictSave({
-      mode: "save",
+      mode: "save-and-resolve",
       markerScan: scanResultConflictMarkers(MALFORMED),
       additionalAspectCount: 0,
     });
@@ -47,9 +57,9 @@ describe("decideConflictSave", () => {
     expect(decision.reasons).toEqual(["malformed-markers"]);
   });
 
-  it("escalates a save on a path with aspects this editor cannot repair", () => {
+  it("escalates marking resolved on a path with aspects this editor cannot repair", () => {
     const decision = decideConflictSave({
-      mode: "save",
+      mode: "save-and-resolve",
       markerScan: scanResultConflictMarkers(CLEAN),
       additionalAspectCount: 2,
     });

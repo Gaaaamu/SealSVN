@@ -16,7 +16,8 @@ export interface RepositoryCheckCoordinatorOptions {
   onSnapshot: (snapshot: RepositoryStatusSnapshot) => void;
   onStaleChange: (stale: boolean) => void;
   onCheckStateChange?: (state: RepositoryCheckState) => void;
-  beginRepositorySnapshotGeneration: () => number;
+  /** Passing the check's controller lets a newer Refresh stop its SVN process. */
+  beginRepositorySnapshotGeneration: (owner?: AbortController) => number;
   getRepositorySnapshotGeneration: () => number;
   onAuthenticationRequired: (error: unknown, retry: () => Promise<void>) => boolean;
   onNotice: ShowNotice;
@@ -52,7 +53,7 @@ export function useRepositoryCheckCoordinator({
     const controller = new AbortController();
     const requestId = requestIdReference.current + 1;
     requestIdReference.current = requestId;
-    const snapshotGeneration = beginRepositorySnapshotGeneration();
+    const snapshotGeneration = beginRepositorySnapshotGeneration(controller);
     controllerReference.current = controller;
     const request: RepositoryCheckRequest = { controller, requestId, snapshotGeneration };
     const requestIsCurrent = () => repositoryCheckRequestIsCurrent({

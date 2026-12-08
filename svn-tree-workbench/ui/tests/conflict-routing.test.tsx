@@ -59,6 +59,14 @@ describe("routeConflict", () => {
     expect(unsupported.options.map((option) => option.choice)).toEqual(["working"]);
   });
 
+  it("merges the text of a text-and-property conflict in the editor", () => {
+    // The editor can fix the content; marking resolved then asks the user to
+    // acknowledge the property aspect too, which the server requires.
+    expect(routeConflict(doc({ classification: "combined", aspects: ["text", "property"] }))).toMatchObject({ route: "text-merge", mergeEditor: true, options: [] });
+    // A tree aspect still needs its actions described, so it stays routed.
+    expect(routeConflict(doc({ classification: "combined", aspects: ["text", "tree"] })).mergeEditor).toBe(false);
+  });
+
   it("keeps other tree shapes and combined conflicts on working-state resolution", () => {
     for (const treeConflicts of [[{ operation: "merge", action: "delete", kind: "dir" }], [{ operation: "update", action: "edit", reason: "deleted", kind: "file" }]]) {
       expect(routeConflict(doc({ classification: "tree", aspects: ["tree"], editable: false, treeConflicts })).options.map((option) => option.choice)).toEqual(["working"]);

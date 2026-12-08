@@ -27,6 +27,10 @@ export function decideConflictSave(args: {
   markerScan: Pick<ResultConflictMarkerScan, "hunks" | "malformed">;
   additionalAspectCount: number;
 }): ConflictSaveDecision {
+  // Saving without resolving keeps the path conflicted, so markers and other
+  // aspects left in the result are still SVN's to report: progress can be
+  // saved as it is. Only marking it resolved needs the user's decision.
+  if (args.mode === "save") return { needsReview: false, reasons: [] };
   const reasons: ConflictSaveReviewReason[] = [];
   if (args.markerScan.malformed) reasons.push("malformed-markers");
   else if (args.markerScan.hunks.length > 0) reasons.push("markers-remain");
