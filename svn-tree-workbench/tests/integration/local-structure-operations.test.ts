@@ -63,6 +63,7 @@ describe.skipIf(!toolsAvailable)("local SVN delete, move, and rename operations"
     await mkdir(path.join(seed, "trunk", "destination-dir"), { recursive: true });
     await mkdir(path.join(seed, "external"), { recursive: true });
     await writeFile(path.join(seed, "trunk", "delete-file.txt"), "delete file\n", "utf8");
+    await writeFile(path.join(seed, "trunk", "missing-file.txt"), "missing file\n", "utf8");
     await writeFile(path.join(seed, "trunk", "delete-dir", "nested.txt"), "delete directory\n", "utf8");
     await writeFile(path.join(seed, "trunk", "move-file.txt"), "move content\n", "utf8");
     await writeFile(path.join(seed, "trunk", "rename-file.txt"), "rename content\n", "utf8");
@@ -102,6 +103,19 @@ describe.skipIf(!toolsAvailable)("local SVN delete, move, and rename operations"
     expect(deleteCall).toBeDefined();
     expect(deleteCall).not.toContain("--force");
   }, 60_000);
+
+  it("schedules a versioned file that was already removed locally for deletion", async () => {
+    await rm(path.join(workingCopy, "missing-file.txt"));
+    const preview = await service.previewOperation("delete-session", temporaryRoot, workingCopy, {
+      kind: "delete",
+      paths: ["missing-file.txt"],
+    });
+    expect(preview).toMatchObject({ kind: "delete", paths: ["missing-file.txt"] });
+
+    await service.executeOperation("delete-session", preview.previewId);
+    const { stdout } = await run(svn, ["status", "--non-interactive", "missing-file.txt"], workingCopy);
+    expect(stdout.trimStart().startsWith("D")).toBe(true);
+  });
 
   it("moves a clean versioned file to an absent destination with a versioned parent", async () => {
     const preview = await service.previewOperation("move-session", temporaryRoot, workingCopy, {

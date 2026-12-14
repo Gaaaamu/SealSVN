@@ -50,7 +50,12 @@ export async function localStructureFingerprint(
   for (const absolutePath of absolutePaths) {
     const owner = await ctx.info(absolutePath, execution.signal);
     assertSameWorkingCopy(info, owner, `Path ${toRelativeDisplayPath(info.scopePath, absolutePath)}`);
-    const details = await lstat(absolutePath);
+    // A versioned path deleted outside SVN is "missing": SVN Delete is how it
+    // gets scheduled, so record its absence instead of failing.
+    const details = await lstat(absolutePath).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT") return undefined;
+      throw error;
+    });
     const statusResult = await ctx.runner.run(
       [
         "status",
@@ -72,9 +77,9 @@ export async function localStructureFingerprint(
       repositoryUuid: owner.repositoryUuid,
       workingCopyRoot: owner.workingCopyRoot,
       revision: owner.revision,
-      kind: details.isDirectory() ? "dir" : details.isFile() ? "file" : "other",
-      size: details.size,
-      ...(details.isFile() ? { contentHash: await hashFile(absolutePath) } : {}),
+      kind: !details ? "missing" : details.isDirectory() ? "dir" : details.isFile() ? "file" : "other",
+      size: details?.size ?? 0,
+      ...(details?.isFile() ? { contentHash: await hashFile(absolutePath) } : {}),
       statusHash: structureStatus.hash,
       changedContentHash: await selectionHash(structureStatus.items),
     });
