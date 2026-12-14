@@ -112,6 +112,7 @@ internal static class PortableUninstaller
             catch (UnauthorizedAccessException) { return Finish(3, "running", Running(target), MessageBoxIcon.Warning); }
             // A leftover detached sibling is removed by the next portable start.
             PortableInstall.DeleteWithRetry(removing, 50);
+            PortableInstall.RemoveAgentSkill();
             // Last, so an empty record home (the default parent) is removed too.
             PortableInstall.DeleteRecordIfFor(target);
             return Finish(0, "removed", PortableInstall.Text("uninstallDone", "stateDirectory", state), MessageBoxIcon.Information);

@@ -5,7 +5,8 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { assertWindowsWorkbenchPlatform } from "./platform-support.js";
 import { runStandaloneEntrypoint } from "./standalone.js";
-import { connectSharedRuntime } from "./runtime-client.js";
+import { agentSkillOffer, agentSkillStatus, cliInvocation, shouldOfferAgentSkill } from "./agent-skill.js";
+import { connectSharedRuntime, TOOL_CALL_DEADLINE_MS } from "./runtime-client.js";
 import { RUNTIME_VERSION } from "./runtime-protocol.js";
 import { MCP_INSTRUCTIONS } from "./agent-tools.js";
 
@@ -57,11 +58,14 @@ export async function runMcpEntrypoint(
     return;
   }
   const runtime = await connectSharedRuntime({ readOnly: argv.includes("--read-only") });
-  const server = new Server({ name: "svn-tree-workbench", version: RUNTIME_VERSION }, { capabilities: { tools: {} }, instructions: MCP_INSTRUCTIONS });
+  const invocation = cliInvocation().command;
+  const skill = await agentSkillStatus(undefined, invocation).catch(() => undefined);
+  const instructions = skill && shouldOfferAgentSkill(skill) ? `${MCP_INSTRUCTIONS}\n\n${agentSkillOffer(invocation)}` : MCP_INSTRUCTIONS;
+  const server = new Server({ name: "svn-tree-workbench", version: RUNTIME_VERSION }, { capabilities: { tools: {} }, instructions });
   server.setRequestHandler(ListToolsRequestSchema, () => runtime.request("tools/list"));
   server.setRequestHandler(CallToolRequestSchema, (request, context) => runtime.request("tools/call", {
     name: request.params.name, arguments: request.params.arguments,
-  }, 120_000, context.signal));
+  }, TOOL_CALL_DEADLINE_MS, context.signal));
   const shutdown = createMcpShutdown(() => runtime.close(), () => server.close());
   registerMcpShutdownHandlers(process.stdin, process, shutdown);
   server.onclose = () => { void shutdown(); };

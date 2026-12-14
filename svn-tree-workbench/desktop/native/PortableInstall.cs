@@ -129,6 +129,39 @@ internal static class PortableInstall
         try { Directory.Delete(Home()); } catch (IOException) { } catch (UnauthorizedAccessException) { } // only when empty
     }
 
+    /// <summary>
+    /// Takes back the Agent skill SealSVN installed (server/src/agent-skill.ts):
+    /// the junctions it recorded and its own SKILL.md. Anything else in those
+    /// places is left alone, and a failure here never fails the uninstall.
+    /// </summary>
+    public static void RemoveAgentSkill()
+    {
+        var record = Path.Combine(StateDirectory(), "agent-skill.json");
+        try {
+            if (!File.Exists(record)) return;
+            var value = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(record, Utf8));
+            object links;
+            if (value != null && value.TryGetValue("links", out links) && links is System.Collections.ArrayList) {
+                foreach (var item in (System.Collections.ArrayList)links) {
+                    var link = item as string;
+                    if (link == null || !Directory.Exists(link)) continue;
+                    if ((File.GetAttributes(link) & FileAttributes.ReparsePoint) == 0) continue;
+                    try { Directory.Delete(link); } catch (IOException) { } catch (UnauthorizedAccessException) { } // the link, never its target
+                }
+            }
+            object directoryValue;
+            var directory = value != null && value.TryGetValue("skillDirectory", out directoryValue) ? directoryValue as string : null;
+            if (directory != null) {
+                var file = Path.Combine(directory, "SKILL.md");
+                if (File.Exists(file) && Regex.IsMatch(File.ReadAllText(file, Utf8), "^  generator: SealSVN\\r?$", RegexOptions.Multiline)) {
+                    File.Delete(file);
+                    try { Directory.Delete(directory); } catch (IOException) { } catch (UnauthorizedAccessException) { } // only when empty
+                }
+            }
+            File.Delete(record);
+        } catch (Exception) { }
+    }
+
     // ---- Installed build marker ------------------------------------------
 
     public static string InstalledBuild(string directory)

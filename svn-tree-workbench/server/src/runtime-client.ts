@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { defaultWorkingCopyRegistryDirectory } from "./working-copy-registry.js";
 import { assertWindowsWorkbenchPlatform } from "./platform-support.js";
+import { LOCAL_STATUS_TIMEOUT_MS } from "./status-limits.js";
 import {
   RUNTIME_FRAME_LIMIT, RUNTIME_PROTOCOL, RUNTIME_VERSION, RuntimeError,
   type RuntimeClientKind, type RuntimeIdentity, type RuntimeMethod, type RuntimeResponse,
@@ -16,6 +17,13 @@ import {
 const runFile = promisify(execFile);
 export const runtimeRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 export const bridgePath = resolve(runtimeRoot, "server/dist/runtime-bridge.exe");
+/**
+ * How long a CLI or MCP tool call waits for the runtime. The first local scan
+ * of a large working copy with a cold file cache can take minutes, and giving
+ * up earlier only leaves the Agent retrying while the scan keeps running, so
+ * the wait matches the runtime's own guard on that scan.
+ */
+export const TOOL_CALL_DEADLINE_MS = LOCAL_STATUS_TIMEOUT_MS;
 
 export async function runtimeEndpoint(): Promise<{ name: string; stateDirectory: string; policy: string }> {
   assertWindowsWorkbenchPlatform();

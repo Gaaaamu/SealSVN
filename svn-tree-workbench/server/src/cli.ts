@@ -2,7 +2,11 @@ import { existsSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { connectSharedRuntime, type SharedRuntimeClient } from "./runtime-client.js";
+import {
+  agentSkillOffer, agentSkillStatus, cliInvocation, dismissAgentSkillOffer, installAgentSkill,
+  removeAgentSkill, renderAgentSkill, shouldOfferAgentSkill,
+} from "./agent-skill.js";
+import { connectSharedRuntime, TOOL_CALL_DEADLINE_MS, type SharedRuntimeClient } from "./runtime-client.js";
 import { RUNTIME_PROTOCOL, RUNTIME_VERSION, RuntimeError } from "./runtime-protocol.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { cliGuideText, PORTABLE_CLI_FILENAME, type GuideLocale } from "../../shared/cli-guide.js";
@@ -14,6 +18,7 @@ Usage:
   sealsvn.com guide [--locale zh-CN|en-US]
   sealsvn.com tools | runtime
   sealsvn.com mcp-config [--read-only]
+  sealsvn.com skill [install [--link <folder>]... | remove | dismiss | print]
   sealsvn.com [call] <tool> [--json <object> | --input <file|->] [--read-only]
   sealsvn.com mcp [--read-only]
 
@@ -21,9 +26,10 @@ ${PORTABLE_CLI_FILENAME} takes the same commands; without arguments it opens the
 sealsvn.com lives in the program folder the portable extracts to.
 tools lists every tool with its JSON Schema; runtime shows the shared backend;
 mcp-config prints the MCP server entry for this computer; guide walks through
-the Agent workflow.
+the Agent workflow; skill installs the Agent skill to ~/.agents/skills/sealsvn,
+and --link links it into another Agent's skills folder.
 --input reads a UTF-8 JSON file, or stdin when given -.
-Every command except --help, --version and guide prints one JSON envelope on
+Every command except --help, --version, guide and skill print prints one JSON envelope on
 stdout; diagnostics go to stderr.
 Exit codes: 0 success, 1 operation/connection failure, 2 invalid arguments.
 Agents can read, edit the commit draft and run a non-recursive Add. Commit,
@@ -32,7 +38,9 @@ Revert, Delete and every other SVN write are reviewed and executed in the GUI.
 const MAX_INPUT_BYTES = 8 * 1024 * 1024;
 
 export interface CliCommand {
-  kind: "help" | "version" | "guide" | "tools" | "runtime" | "mcp-config" | "call";
+  kind: "help" | "version" | "guide" | "tools" | "runtime" | "mcp-config" | "skill" | "call";
+  skillAction?: "status" | "install" | "remove" | "dismiss" | "print";
+  links?: string[];
   locale?: GuideLocale;
   tool?: string;
   json?: string;
@@ -49,6 +57,21 @@ export function parseCliArguments(argv: readonly string[]): CliCommand {
       return { kind: "guide", locale: argv[2], readOnly: false };
     }
     throw new RuntimeError("CLI_ARGUMENTS", "Use guide [--locale zh-CN|en-US].");
+  }
+  if (argv[0] === "skill") {
+    const action = argv[1] ?? "status";
+    if (action === "install") {
+      const links: string[] = [];
+      for (let index = 2; index < argv.length; index += 2) {
+        if (argv[index] !== "--link" || !argv[index + 1]) throw new RuntimeError("CLI_ARGUMENTS", "Use skill install [--link <folder>]...");
+        links.push(argv[index + 1]!);
+      }
+      return { kind: "skill", skillAction: "install", links, readOnly: false };
+    }
+    if (argv.length <= 2 && (action === "status" || action === "remove" || action === "dismiss" || action === "print")) {
+      return { kind: "skill", skillAction: action, readOnly: false };
+    }
+    throw new RuntimeError("CLI_ARGUMENTS", "Use skill [install [--link <folder>]... | remove | dismiss | print].");
   }
   const args = [...argv];
   let readOnly = false;
@@ -113,11 +136,25 @@ export async function runCli(argv: readonly string[] = process.argv.slice(2)): P
   let command: CliCommand | undefined;
   try {
     command = parseCliArguments(argv);
-    if (command.kind === "help") { process.stdout.write(HELP); return 0; }
+    if (command.kind === "help") {
+      process.stdout.write(HELP);
+      const invocation = cliInvocation().command;
+      if (shouldOfferAgentSkill(await agentSkillStatus(undefined, invocation))) process.stdout.write(`\n${agentSkillOffer(invocation)}\n`);
+      return 0;
+    }
     if (command.kind === "version") { process.stdout.write(`${RUNTIME_VERSION}\n`); return 0; }
     if (command.kind === "guide") { process.stdout.write(cliGuideText(command.locale ?? "zh-CN")); return 0; }
     if (command.kind === "mcp-config") {
       process.stdout.write(`${JSON.stringify({ schemaVersion: RUNTIME_PROTOCOL, ok: true, command: command.kind, result: mcpServerConfig(command.readOnly) })}\n`);
+      return 0;
+    }
+    if (command.kind === "skill") {
+      if (command.skillAction === "print") { process.stdout.write(renderAgentSkill(cliInvocation().command)); return 0; }
+      const result = command.skillAction === "install" ? await installAgentSkill({ links: command.links ?? [] })
+        : command.skillAction === "remove" ? await removeAgentSkill()
+        : command.skillAction === "dismiss" ? await dismissAgentSkillOffer()
+        : await agentSkillStatus();
+      process.stdout.write(`${JSON.stringify({ schemaVersion: RUNTIME_PROTOCOL, ok: true, command: "skill", result })}\n`);
       return 0;
     }
     const args = command.kind === "call" ? await readArguments(command) : undefined;
@@ -126,7 +163,7 @@ export async function runCli(argv: readonly string[] = process.argv.slice(2)): P
     if (command.kind === "runtime") result = await runtime.request("runtime/info");
     else if (command.kind === "tools") result = await runtime.request("tools/list");
     else {
-      const toolResult = await runtime.request<CallToolResult>("tools/call", { name: command.tool, arguments: args });
+      const toolResult = await runtime.request<CallToolResult>("tools/call", { name: command.tool, arguments: args }, TOOL_CALL_DEADLINE_MS);
       if (toolResult.isError) {
         const message = toolResult.content.filter((item) => item.type === "text").map((item) => item.text).join("\n");
         throw new RuntimeError("TOOL_FAILED", message || "The requested tool failed.");

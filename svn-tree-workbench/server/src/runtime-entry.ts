@@ -5,6 +5,7 @@ import { z } from "zod/v4";
 import { createAgentCatalog } from "./agent-tools.js";
 import { createWorkbenchRuntime } from "./workbench-bootstrap.js";
 import { bridgePath, runtimeEndpoint } from "./runtime-client.js";
+import { cliInvocation, refreshInstalledAgentSkill } from "./agent-skill.js";
 import {
   AGENT_MUTATION_TOOLS, RUNTIME_FRAME_LIMIT, RUNTIME_IDLE_MS, RUNTIME_PROTOCOL, RUNTIME_VERSION, RuntimeError,
   type RuntimeIdentity, type RuntimeRequest, type RuntimeResponse,
@@ -46,6 +47,10 @@ export async function runSharedRuntime(): Promise<void> {
   if (!await ready) return; // Another process won first-instance election.
 
   const runtime = createWorkbenchRuntime();
+  // A new version starts a new runtime: bring an installed Agent skill up to
+  // date. A source build never rewrites it to point at itself.
+  const invocation = cliInvocation();
+  if (invocation.packaged) void refreshInstalledAgentSkill(undefined, invocation.command).catch(() => undefined);
   const generation = randomUUID();
   const connections = new Map<number, Connection>();
   let inFlight = 0;

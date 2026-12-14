@@ -116,8 +116,8 @@ delete environment.PORTABLE_EXECUTABLE_FILE;
 const programDirectory = portable ? path.join(environment.SEALSVN_PORTABLE_HOME, "app") : appDirectory;
 const noTemporaryExtraction = async () => assert.deepEqual((await readdir(extraction)).filter(name => name.startsWith("sealsvn-portable-")), [],
   "The portable must not extract into %TEMP%.");
-const cli = async (args, input, program = launcher) => {
-  const child = spawn(program, args, { env: environment, cwd: fixture.root, shell: false, windowsHide: true, stdio: "pipe" });
+const cli = async (args, input, program = launcher, env = environment) => {
+  const child = spawn(program, args, { env, cwd: fixture.root, shell: false, windowsHide: true, stdio: "pipe" });
   let stdout = "", stderr = "";
   child.stdout.on("data", (chunk) => { stdout += chunk.toString("utf8"); });
   child.stderr.on("data", (chunk) => { stderr += chunk.toString("utf8"); });
@@ -166,6 +166,23 @@ try {
     assert.match(guide.stdout, /mcp-config/u);
   }
   assert.deepEqual(await readdir(state), [], "Reading the guide must not initialize backend state.");
+  // The Agent skill names this program folder, installs into an isolated home
+  // with a junction for another Agent, and Remove takes all of it back.
+  const skillText = await cli(["skill", "print"]);
+  assert.equal(skillText.code, 0, skillText.stderr);
+  assert.ok(skillText.stdout.includes(`& "${path.join(programDirectory, "sealsvn.com")}" status`), "The skill must name the program folder's sealsvn.com.");
+  const skillHome = path.join(fixture.root, "skill-home");
+  const skillEnvironment = { ...environment, USERPROFILE: skillHome };
+  const agentSkills = path.join(skillHome, ".claude", "skills");
+  const skillInstall = await cli(["skill", "install", "--link", agentSkills], undefined, launcher, skillEnvironment);
+  assert.equal(skillInstall.code, 0, skillInstall.stderr);
+  assert.deepEqual(JSON.parse(skillInstall.stdout).result.links, [path.join(agentSkills, "sealsvn")]);
+  assert.equal(await readFile(path.join(agentSkills, "sealsvn", "SKILL.md"), "utf8"), skillText.stdout);
+  const skillRemove = await cli(["skill", "remove"], undefined, launcher, skillEnvironment);
+  assert.equal(skillRemove.code, 0, skillRemove.stderr);
+  assert.deepEqual(JSON.parse(skillRemove.stdout).result.installed, false);
+  assert.deepEqual(await readdir(agentSkills), []);
+  assert.deepEqual(await readdir(state), [], "Removing the skill must leave no record behind.");
   const started = await Promise.allSettled([startMcp(environment), startMcp(environment, true)]);
   first = started[0].status === "fulfilled" ? started[0].value : undefined;
   second = started[1].status === "fulfilled" ? started[1].value : undefined;

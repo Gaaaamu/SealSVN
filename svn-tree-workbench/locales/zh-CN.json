@@ -476,6 +476,10 @@
       "title": "接入 MCP 宿主",
       "body": "运行 mcp-config，输出这台电脑上的 MCP 配置：command 是程序目录里 sealsvn.com 的完整路径，args 为 mcp，宿主通过标准输入输出（stdio）与它通信。按 Agent 宿主的格式填入即可；加 --read-only 得到只读配置，需要修改草稿或执行 Add 时不加。\nAgent 可以自己运行这条命令，经你同意后写入它自己的 MCP 配置。升级会原地更新程序目录，配置不用改。"
     },
+    "skill": {
+      "title": "Agent skill",
+      "body": "SealSVN 自带一份 Agent skill，里面写好了这台电脑上 sealsvn.com 的路径、各工具的参数和常用流程，Agent 不用每次重新查帮助和工具清单。\nAgent 第一次通过 --help 或 MCP 连上 SealSVN 时会看到安装提示，并先问你要不要装。skill install 把它装到 %USERPROFILE%\\.agents\\skills\\sealsvn；只从自己文件夹读取 skill 的 Agent，再加 --link 指向那个文件夹，SealSVN 会在那里建一个链接，可以重复多次。不想装就运行 skill dismiss，之后不再提示。\n升级后已安装的 skill 自动更新；skill remove 删除它和 SealSVN 建的链接，卸载 SealSVN 时也会一并删除。"
+    },
     "lifecycle": {
       "title": "共享状态与升级",
       "body": "同一 Windows 用户和状态目录下，界面、CLI 和 MCP 共用一个后台和同一份草稿；runtime 可查看后台 PID 与启动代次。所有入口都关闭、已确认的操作也完成后，后台自动退出。\n换用新版 portable 会原地更新程序目录，旧版仍在运行时返回 PORTABLE_UPDATE_BLOCKED。遇到 LEGACY_RUNTIME_ACTIVE 或 RUNTIME_INCOMPATIBLE 也一样：先完成操作，关闭旧版的窗口和 Agent 会话再重试。SealSVN 不会自动结束旧进程。\n环境变量（共用一个后台的入口，后两项必须一致，否则返回 RUNTIME_INCOMPATIBLE）：\n· SVN_TREE_WORKBENCH_STATE_DIR：使用独立的状态目录，也就是独立的后台和草稿。\n· SVN_TREE_WORKBENCH_READ_ONLY_ROOTS：只读根目录，多个用分号分隔；其中的工作副本在任何入口都只能查看，不能写入。\n· SVN_TREE_WORKBENCH_SVN：svn.exe 的绝对路径。"
