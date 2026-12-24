@@ -1,7 +1,9 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { LATEST_RELEASE_MANIFEST, parseReleaseManifest } from "../../server/src/release-feed.ts";
 import {
   githubRepository, parseGithubReleaseArguments, portableDigest, publishGithubRelease, releaseNotes, staleReleaseTags,
 } from "../../scripts/publish-github-release.mjs";
@@ -20,18 +22,21 @@ async function project({ portable = true, repository = "github:owner/SealSVN" } 
   return root;
 }
 
-const DIGEST = `sha256:${"a".repeat(64)}`;
+const SHA256 = createHash("sha256").update("MZ").digest("hex");
+const DIGEST = `sha256:${SHA256}`;
 
 function fakeExec({ dirty = "", releases = [], digest = DIGEST } = {}) {
   const calls = [];
+  let uploaded;
   const exec = async (command, args) => {
     calls.push([command, ...args]);
+    if (command === "gh" && args[1] === "create") uploaded = await readFile(args[4], "utf8");
     if (command === "git" && args[0] === "status") return dirty;
     if (command === "gh" && args[1] === "list") return JSON.stringify(releases);
     if (command === "gh" && args[0] === "api") return JSON.stringify({ assets: [{ name: "SealSVN-0.8.44-portable.exe", digest }] });
     return "";
   };
-  return { calls, exec };
+  return { calls, exec, uploaded: () => uploaded };
 }
 
 describe("publish-github-release", () => {
@@ -56,23 +61,29 @@ describe("publish-github-release", () => {
 
   it("uploads the portable to the public repository, then deletes older releases there", async () => {
     const root = await project();
-    const { calls, exec } = fakeExec({ releases: [{ tagName: "v0.8.44" }, { tagName: "v0.8.43" }] });
+    const { calls, exec, uploaded } = fakeExec({ releases: [{ tagName: "v0.8.44" }, { tagName: "v0.8.43" }] });
     const result = await publishGithubRelease(["--note", "Faster"], root, exec);
     expect(result).toMatchObject({ tag: "v0.8.44", repo: "owner/SealSVN", removed: ["v0.8.43"] });
     expect(calls).toContainEqual([
-      "gh", "release", "create", "v0.8.44", path.join(root, "release", "SealSVN-0.8.44-portable.exe"), "--repo", "owner/SealSVN",
-      "--title", "SealSVN 0.8.44", "--notes", "- Faster", "--latest",
+      "gh", "release", "create", "v0.8.44", path.join(root, "release", "SealSVN-0.8.44-portable.exe"), path.join(root, "release", "latest.json"),
+      "--repo", "owner/SealSVN", "--title", "SealSVN 0.8.44", "--notes", "- Faster", "--latest",
     ]);
+    // What was uploaded is what installed copies look for and can read.
+    expect(path.posix.basename(LATEST_RELEASE_MANIFEST)).toBe("latest.json");
+    expect(parseReleaseManifest(JSON.parse(uploaded()))).toMatchObject({ version: "0.8.44", name: "SealSVN-0.8.44-portable.exe", size: 2, sha256: SHA256 });
+    expect(await readdir(path.join(root, "release"))).toEqual(["SealSVN-0.8.44-portable.exe"]);
     expect(calls.at(-1)).toEqual(["gh", "release", "delete", "v0.8.43", "--repo", "owner/SealSVN", "--yes"]);
   });
 
-  it("keeps older releases when GitHub reports no digest for the portable", async () => {
+  it("keeps older releases unless GitHub's digest matches the local portable", async () => {
     expect(portableDigest({ assets: [{ name: "a.exe", digest: DIGEST }] }, "a.exe")).toBe(DIGEST);
     expect(portableDigest({ assets: [{ name: "b.exe", digest: DIGEST }] }, "a.exe")).toBeUndefined();
-    const { calls, exec } = fakeExec({ releases: [{ tagName: "v0.8.44" }, { tagName: "v0.8.43" }], digest: null });
-    await expect(publishGithubRelease([], await project(), exec)).rejects.toThrow(/no SHA-256 digest/u);
-    expect(calls).toContainEqual(["gh", "api", "repos/owner/SealSVN/releases/tags/v0.8.44"]);
-    expect(calls.some(([, , subcommand]) => subcommand === "delete")).toBe(false);
+    for (const digest of [null, `sha256:${"a".repeat(64)}`]) {
+      const { calls, exec } = fakeExec({ releases: [{ tagName: "v0.8.44" }, { tagName: "v0.8.43" }], digest });
+      await expect(publishGithubRelease([], await project(), exec)).rejects.toThrow(/does not match/u);
+      expect(calls).toContainEqual(["gh", "api", "repos/owner/SealSVN/releases/tags/v0.8.44"]);
+      expect(calls.some(([, , subcommand]) => subcommand === "delete")).toBe(false);
+    }
   });
 
   it("refuses without the portable, a repository, or with uncommitted changes", async () => {

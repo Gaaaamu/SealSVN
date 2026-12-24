@@ -44,7 +44,7 @@ import {
   type WorkbenchSession,
 } from "./session-manager.js";
 import { isUiPreferenceKey, isUiPreferenceValue, UiPreferenceStore } from "./ui-preferences.js";
-import { UpdateChecker } from "./update-check.js";
+import { openReleasePage, UpdateChecker } from "./update-check.js";
 import { ChangeFocusStore } from "./change-focus.js";
 import { resolvePathWithin } from "./path-security.js";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "./locale.js";
@@ -1490,7 +1490,7 @@ export class WorkbenchHttpServer {
     } else if (url.pathname === "/api/update-seen" && method === "POST") {
       sendJson(response, 200, await this.updates.markSeen());
     } else if (url.pathname === "/api/update-open" && method === "POST") {
-      await this.updates.openRelease();
+      await openReleasePage();
       sendJson(response, 200, { opened: true });
     } else if (url.pathname === "/api/commit-list" && method === "GET") {
       requireScope();

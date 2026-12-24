@@ -2,7 +2,7 @@ import { app, ipcMain, net, type BrowserWindow, type IpcMainInvokeEvent } from "
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { defaultUpdateStateFilePath, readRecordedPortable } from "../../server/src/update-check.js";
+import { defaultUpdateStateFilePath } from "../../server/src/update-check.js";
 import {
   downloadPortable, findNewerPortable, matchesAsset, removeInstalledDownloads,
   UpdateDownloadError, type DownloadProgress, type FetchResponse, type UpdateFailure,
@@ -31,7 +31,7 @@ export function canUpdateInApp(): boolean {
 
 /**
  * Downloads the newest portable through Chromium's network stack (system
- * proxy and PAC apply), verifies it against GitHub's SHA-256, and on request
+ * proxy and PAC apply), verifies it against the published SHA-256, and on request
  * hands it to the launcher after this process exits.
  */
 export function registerInAppUpdate(currentWindow: () => BrowserWindow | undefined): {
@@ -71,7 +71,7 @@ export function registerInAppUpdate(currentWindow: () => BrowserWindow | undefin
       currentWindow()?.webContents.send(UPDATE_CHANNELS.progress, progress);
     };
     try {
-      const asset = await findNewerPortable(fetch, app.getVersion(), { signal: controller.signal, recorded: readRecordedPortable });
+      const asset = await findNewerPortable(fetch, app.getVersion(), controller.signal);
       const file = await downloadPortable({ fetch, asset, directory, currentVersion: app.getVersion(), signal: controller.signal, onProgress });
       ready = { asset, file };
       return { ok: true, version: asset.version };

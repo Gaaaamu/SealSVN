@@ -55,6 +55,8 @@ export function AboutUpdateSection({ status, checking, automatic, openFailed, on
               : t("about.update.notChecked");
   const icon = checking || downloading ? "loading" : status?.available || readyVersion ? "arrow-circle-up" : status?.failed ? "warning" : status?.checkedAt ? "pass-filled" : "info";
   const busy = Boolean(downloading || phase === "installing");
+  // Without an in-app way forward, the release page always stays within reach.
+  const checkFailed = Boolean(status?.failed && !status.available);
   const installFailure = installState?.phase === "failed" ? INSTALL_FAILURE_KEY[installState.code] : undefined;
   return (
     <section class="about-update" aria-label={t("about.update.title")}>
@@ -70,8 +72,8 @@ export function AboutUpdateSection({ status, checking, automatic, openFailed, on
         ) : install && available ? (
           <Button tone="primary" compact icon="cloud-download" onClick={install.onDownload}>{t("about.update.install")}</Button>
         ) : null}
-        {available && (!install || installFailure) ? (
-          <Button tone={install ? "default" : "primary"} compact icon="link-external" onClick={onOpenDownload}>{t("about.update.download")}</Button>
+        {checkFailed || (available && (!install || installFailure)) ? (
+          <Button tone={available && !install ? "primary" : "default"} compact icon="link-external" onClick={onOpenDownload}>{t("about.update.download")}</Button>
         ) : null}
         <Button compact disabled={checking || busy} loading={checking} onClick={onCheck}>{t("about.update.checkNow")}</Button>
       </div>

@@ -1,15 +1,18 @@
 // Upload the packaged portable as a GitHub Release of the repository named by
 // package.json "repository" (tag v<version> on its default branch), then delete
 // every other release so only the newest stays. Tags are kept.
-// Installed copies update in place from the asset named exactly
-// SealSVN-<version>-portable.exe and refuse it without GitHub's SHA-256 digest,
-// so both are checked before older releases are removed.
+// Installed copies read latest.json (version, size, SHA-256) from the newest
+// release and update in place from the asset named exactly
+// SealSVN-<version>-portable.exe. Up to 0.8.58 they read GitHub's own digest
+// instead, so the two must agree before older releases are removed.
 // Needs the GitHub CLI (gh) signed in. The release commit must already be
 // pushed so the tag lands on the released code.
 //
 //   npm run release:github -- --note "Fix X" --note "Add Y"
 import { spawn } from "node:child_process";
-import { readFile, stat } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -40,7 +43,14 @@ export function githubRepository(repository) {
   return match[1];
 }
 
-/** GitHub's digest of the uploaded portable, as installed copies will read it. */
+/** What installed copies read as latest.json; the name and fields are a contract with them. */
+export async function releaseManifest(version, asset) {
+  const hash = createHash("sha256");
+  for await (const chunk of createReadStream(asset)) hash.update(chunk);
+  return { version, size: (await stat(asset)).size, sha256: hash.digest("hex") };
+}
+
+/** GitHub's digest of the uploaded portable. */
 export function portableDigest(release, name) {
   const asset = release?.assets?.find((candidate) => candidate?.name === name);
   return typeof asset?.digest === "string" && /^sha256:[0-9a-f]{64}$/iu.test(asset.digest) ? asset.digest : undefined;
@@ -81,13 +91,21 @@ export async function publishGithubRelease(argv, root = projectRoot, exec = run)
     throw new Error("Commit the release first: tracked files have uncommitted changes.");
   }
   const tag = `v${version}`;
-  await exec("gh", [
-    "release", "create", tag, asset, "--repo", repo,
-    "--title", `SealSVN ${version}`, "--notes", releaseNotes(version, notes), "--latest",
-  ], root);
+  const manifest = await releaseManifest(version, asset);
+  const manifestFile = path.join(root, "release", "latest.json");
+  await writeFile(manifestFile, `${JSON.stringify(manifest)}\n`);
+  try {
+    // gh publishes only after both uploads finished, so no copy sees half a release.
+    await exec("gh", [
+      "release", "create", tag, asset, manifestFile, "--repo", repo,
+      "--title", `SealSVN ${version}`, "--notes", releaseNotes(version, notes), "--latest",
+    ], root);
+  } finally {
+    await rm(manifestFile, { force: true });
+  }
   const published = JSON.parse(await exec("gh", ["api", `repos/${repo}/releases/tags/${tag}`], root));
-  if (!portableDigest(published, assetName)) {
-    throw new Error(`${tag} was published, but GitHub reports no SHA-256 digest for ${assetName}; installed copies will not update in place from it. Older releases were kept.`);
+  if (portableDigest(published, assetName) !== `sha256:${manifest.sha256}`) {
+    throw new Error(`${tag} was published, but GitHub's SHA-256 digest for ${assetName} does not match the local file; installed copies will not update from it. Older releases were kept.`);
   }
   const releases = JSON.parse(await exec("gh", ["release", "list", "--repo", repo, "--limit", "100", "--json", "tagName"], root));
   const removed = staleReleaseTags(releases, tag);

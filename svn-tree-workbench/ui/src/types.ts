@@ -501,7 +501,6 @@ export interface UiPreferences {
 export interface UpdateStatus {
   currentVersion: string;
   latestVersion?: string;
-  releaseUrl?: string;
   available: boolean;
   unseen: boolean;
   checkedAt?: string;

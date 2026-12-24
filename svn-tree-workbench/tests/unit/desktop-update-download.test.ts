@@ -102,33 +102,15 @@ describe("desktop in-app update download", () => {
     expect(await readdir(root)).not.toContain(asset.name);
   });
 
-  it("offers only a newer release that carries an installable asset", async () => {
-    const release = {
-      tag_name: "v0.9.0", html_url: "https://github.com/Gaaaamu/SealSVN/releases/tag/v0.9.0", draft: false, prerelease: false,
-      assets: [{ name: asset.name, browser_download_url: asset.url, size: asset.size, digest: `sha256:${asset.sha256}` }],
-    };
-    const feed = (body: unknown) => recordingFetch(() => response(200, Buffer.from(JSON.stringify(body)), { url: "https://api.github.com/repos/Gaaaamu/SealSVN/releases/latest" })).fetch;
-    expect(await findNewerPortable(feed(release), "0.8.48")).toEqual(asset);
-    expect((await failure(findNewerPortable(feed(release), "0.9.0"))).code).toBe("unavailable");
-    expect((await failure(findNewerPortable(feed({ ...release, assets: [] }), "0.8.48"))).code).toBe("unavailable");
+  it("offers only a newer release described by a manifest from GitHub", async () => {
+    const manifest = { version: asset.version, size: asset.size, sha256: asset.sha256 };
+    const feed = (body: unknown, url?: string) => recordingFetch(() => response(200, Buffer.from(JSON.stringify(body)), url ? { url } : {})).fetch;
+    expect(await findNewerPortable(feed(manifest), "0.8.48")).toEqual(asset);
+    expect((await failure(findNewerPortable(feed(manifest), "0.9.0"))).code).toBe("unavailable");
+    expect((await failure(findNewerPortable(feed({ ...manifest, sha256: undefined }), "0.8.48"))).code).toBe("unavailable");
+    expect((await failure(findNewerPortable(feed(manifest, "https://example.test/latest.json"), "0.8.48"))).code).toBe("network");
     const offline: UpdateFetch = async () => { throw new Error("offline"); };
     expect((await failure(findNewerPortable(offline, "0.8.48"))).code).toBe("network");
-  });
-
-  it("uses the installer the last check recorded when the release feed does not answer", async () => {
-    const recorded = async () => asset;
-    const limited = recordingFetch(() => response(403, Buffer.from('{"message":"API rate limit exceeded"}'))).fetch;
-    const offline: UpdateFetch = async () => { throw new Error("offline"); };
-    expect(await findNewerPortable(limited, "0.8.48", { recorded })).toEqual(asset);
-    expect(await findNewerPortable(offline, "0.8.48", { recorded })).toEqual(asset);
-    // Nothing recorded, or nothing newer: still a failed request, not an up-to-date copy.
-    expect((await failure(findNewerPortable(limited, "0.8.48", { recorded: async () => undefined }))).code).toBe("network");
-    expect((await failure(findNewerPortable(limited, "0.9.0", { recorded }))).code).toBe("network");
-    // An answer from the feed always wins over the record.
-    const withdrawn = recordingFetch(() => response(404, Buffer.from("{}"))).fetch;
-    expect((await failure(findNewerPortable(withdrawn, "0.8.48", { recorded }))).code).toBe("unavailable");
-    const cancelled = AbortSignal.abort();
-    expect((await failure(findNewerPortable(offline, "0.8.48", { signal: cancelled, recorded }))).code).toBe("cancelled");
   });
 
   it("removes downloads the running version already replaced", async () => {

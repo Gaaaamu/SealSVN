@@ -3,7 +3,7 @@ import { createReadStream } from "node:fs";
 import { mkdir, open, readdir, rename, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import {
-  isNewerVersion, isReleaseDownloadHost, LATEST_RELEASE_API, parsePortableAsset, parseVersion, type PortableAsset,
+  isNewerVersion, isReleaseDownloadHost, LATEST_RELEASE_MANIFEST, parseReleaseManifest, parseVersion, type PortableAsset,
 } from "../../server/src/release-feed.js";
 
 /** No bytes for this long ends the attempt; a later one resumes the partial file. */
@@ -44,50 +44,30 @@ async function fileSize(file: string): Promise<number | undefined> {
   }
 }
 
-/** True when `file` is exactly the asset GitHub published. */
+/** True when `file` is exactly the published asset. */
 export async function matchesAsset(file: string, asset: Pick<PortableAsset, "size" | "sha256">): Promise<boolean> {
   if (await fileSize(file) !== asset.size) return false;
   return (await hashFile(file)).digest("hex") === asset.sha256;
 }
 
-async function latestPortable(fetch: UpdateFetch, currentVersion: string, signal?: AbortSignal): Promise<PortableAsset | undefined> {
+/** Finds the installer of the newest release, if it is newer than `currentVersion`. */
+export async function findNewerPortable(fetch: UpdateFetch, currentVersion: string, signal?: AbortSignal): Promise<PortableAsset> {
   const timeout = AbortSignal.timeout(FEED_TIMEOUT_MS);
   let body: unknown;
   try {
-    const response = await fetch(LATEST_RELEASE_API, {
-      headers: { Accept: "application/vnd.github+json", "User-Agent": `SealSVN/${currentVersion}` },
+    const response = await fetch(LATEST_RELEASE_MANIFEST, {
+      headers: { "User-Agent": `SealSVN/${currentVersion}` },
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
-    if (response.status === 404) return undefined;
     if (!response.ok) throw new UpdateDownloadError("network", `Release feed answered ${response.status}.`);
+    if (!isReleaseDownloadHost(response.url)) throw new UpdateDownloadError("network", "Release feed left the GitHub release hosts.");
     body = await response.json();
   } catch (error) {
     if (signal?.aborted) throw new UpdateDownloadError("cancelled", "Download cancelled.");
     if (error instanceof UpdateDownloadError) throw error;
     throw new UpdateDownloadError("network", error instanceof Error ? error.message : String(error));
   }
-  return parsePortableAsset(body);
-}
-
-/**
- * Finds the installer of the newest release, if it is newer than
- * `currentVersion`. GitHub limits feed requests per public address, which
- * people behind one proxy share; when the feed does not answer, the installer
- * the last update check `recorded` is used instead.
- */
-export async function findNewerPortable(
-  fetch: UpdateFetch,
-  currentVersion: string,
-  options: { signal?: AbortSignal; recorded?: () => Promise<PortableAsset | undefined> } = {},
-): Promise<PortableAsset> {
-  let asset: PortableAsset | undefined;
-  try {
-    asset = await latestPortable(fetch, currentVersion, options.signal);
-  } catch (error) {
-    if (!(error instanceof UpdateDownloadError) || error.code !== "network") throw error;
-    asset = await options.recorded?.();
-    if (!asset || !isNewerVersion(asset.version, currentVersion)) throw error;
-  }
+  const asset = parseReleaseManifest(body);
   if (!asset || !isNewerVersion(asset.version, currentVersion)) {
     throw new UpdateDownloadError("unavailable", "No newer installable release is published.");
   }
@@ -97,7 +77,7 @@ export async function findNewerPortable(
 /**
  * Downloads `asset` into `directory` and returns the verified file. A partial
  * file from an interrupted attempt is resumed with an HTTP range request; the
- * result is kept only if its size and SHA-256 match what GitHub published.
+ * result is kept only if its size and SHA-256 match the release manifest.
  */
 export async function downloadPortable(options: {
   fetch: UpdateFetch;

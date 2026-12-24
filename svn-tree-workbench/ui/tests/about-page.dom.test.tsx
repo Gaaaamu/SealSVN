@@ -54,7 +54,7 @@ describe("AboutPage updates", () => {
 
   it("names a newer version and opens its download page", async () => {
     const user = userEvent.setup();
-    const props = update({ status: { ...UP_TO_DATE, latestVersion: "99.0.0", releaseUrl: "https://github.com/Gaaaamu/SealSVN/releases/tag/v99.0.0", available: true, unseen: true } });
+    const props = update({ status: { ...UP_TO_DATE, latestVersion: "99.0.0", available: true, unseen: true } });
     setDocumentLocale("en-US");
     renderWorkbench(() => (
       <AboutPage environment={READY_ENVIRONMENT} refreshing={false} onRefresh={vi.fn()} update={props} onClose={vi.fn()} />
@@ -63,6 +63,22 @@ describe("AboutPage updates", () => {
     expect(screen.getByRole("region", { name: "Updates" }).textContent).toContain("Version 99.0.0 is available.");
     await user.click(screen.getByRole("button", { name: "Open Download Page" }));
     expect(props.onOpenDownload).toHaveBeenCalledTimes(1);
+  });
+
+  it("still offers the download page when the check fails, also in the desktop App", async () => {
+    const user = userEvent.setup();
+    const install: AboutInstallProps = { state: { phase: "idle" }, onDownload: vi.fn(), onCancel: vi.fn(), onRestart: vi.fn() };
+    const props = update({ status: { ...UP_TO_DATE, failed: true }, install });
+    setDocumentLocale("zh-CN");
+    renderWorkbench(() => (
+      <AboutPage environment={READY_ENVIRONMENT} refreshing={false} onRefresh={vi.fn()} update={props} onClose={vi.fn()} />
+    ), { api: {}, session: {} });
+
+    expect(screen.getByRole("region", { name: "更新" }).textContent).toContain("暂时无法检查更新，请稍后重试，或打开下载页面查看。");
+    expect(screen.queryByRole("button", { name: "下载并安装" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "打开下载页面" }));
+    expect(props.onOpenDownload).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "检查更新" })).toBeTruthy();
   });
 
   it("downloads and installs a newer version in the desktop App without the release page", async () => {
