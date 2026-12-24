@@ -392,6 +392,20 @@ internal static class PortableInstall
         using (var entries = Directory.EnumerateFileSystemEntries(directory).GetEnumerator()) return !entries.MoveNext();
     }
 
+    /// Renames a program directory. A scanner can hold a file for a moment
+    /// after SealSVN exits or right after extraction, so a refusal is retried
+    /// for a few seconds unless SealSVN itself is running from the directory.
+    public static void MoveDirectory(string source, string destination)
+    {
+        for (int attempt = 0; ; attempt++) {
+            try { Directory.Move(source, destination); return; }
+            catch (DirectoryNotFoundException) { throw; }
+            catch (IOException) { if (attempt >= 20 || RunningFrom(source, -1).Count > 0) throw; }
+            catch (UnauthorizedAccessException) { if (attempt >= 20 || RunningFrom(source, -1).Count > 0) throw; }
+            Thread.Sleep(250);
+        }
+    }
+
     public static bool DeleteWithRetry(string directory, int attempts)
     {
         for (int attempt = 0; attempt < attempts; attempt++) {

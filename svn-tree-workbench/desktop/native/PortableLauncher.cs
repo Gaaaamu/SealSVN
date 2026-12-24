@@ -280,6 +280,10 @@ internal static class PortableLauncher
         // Same-volume sibling, so publishing the finished tree is one rename.
         var staging = PortableInstall.SiblingPath(target, "staging");
         PortableInstall.CreatePrivateDirectory(staging);
+        // Windows never renames a process's working directory. The App starts
+        // this launcher from inside the program directory, so step out of it.
+        var workingDirectory = Environment.CurrentDirectory;
+        Environment.CurrentDirectory = Environment.SystemDirectory;
         try {
             var assembly = Assembly.GetExecutingAssembly();
             using (var payload = assembly.GetManifestResourceStream("SealSvnPortableApp")) {
@@ -296,18 +300,20 @@ internal static class PortableLauncher
                 if (PortableInstall.IsEmpty(target)) Directory.Delete(target);
                 else {
                     var old = PortableInstall.SiblingPath(target, "old");
-                    try { Directory.Move(target, old); }
+                    try { PortableInstall.MoveDirectory(target, old); }
                     catch (IOException) { throw UpdateBlocked(build, target); }
                     catch (UnauthorizedAccessException) { throw UpdateBlocked(build, target); }
-                    try { Directory.Move(staging, target); }
-                    catch { Directory.Move(old, target); throw; }
+                    try { PortableInstall.MoveDirectory(staging, target); }
+                    catch { PortableInstall.MoveDirectory(old, target); throw; }
                     PortableInstall.DeleteWithRetry(old, 30);
                     return;
                 }
             }
-            Directory.Move(staging, target);
+            PortableInstall.MoveDirectory(staging, target);
         } finally {
             if (Directory.Exists(staging)) PortableInstall.DeleteWithRetry(staging, 30);
+            // CLI --input paths are relative to the caller's directory.
+            try { Environment.CurrentDirectory = workingDirectory; } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
     }
 

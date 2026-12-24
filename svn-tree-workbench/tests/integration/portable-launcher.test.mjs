@@ -339,6 +339,48 @@ $archive.Dispose()
     expect(await json(path.join(appOf(directory), MARKER))).toMatchObject({ build: v2.build });
   });
 
+  it("installs an in-app update although the App started it inside the program directory", async () => {
+    const directory = await home("in-app");
+    expect((await invoke(["call"], directory)).code).toBe(7);
+    const previous = child(["hold"], directory);
+    const lines = createInterface({ input: previous.stdout });
+    expect((await once(lines, "line"))[0]).toBe("HOLDING");
+    // The App's own working directory is the program directory, and a process
+    // keeps its working directory from being renamed.
+    const installer = spawn(v2.executable, ["--install-update", String(previous.pid)], {
+      env: environment(directory), cwd: appOf(directory), shell: false, windowsHide: true, stdio: "ignore",
+    });
+    children.add(installer);
+    installer.once("exit", () => children.delete(installer));
+    const finished = once(installer, "exit");
+    lines.close();
+    await kill(previous);
+    try {
+      // A blocked update waits in a dialog instead of exiting.
+      expect(await Promise.race([finished.then(([code]) => code), wait(30_000).then(() => "blocked")])).toBe(0);
+    } finally {
+      await kill(installer);
+    }
+    expect(await json(path.join(appOf(directory), MARKER))).toMatchObject({ build: v2.build, version: "1.0.1" });
+    expect(await siblings(appOf(directory))).toEqual([]);
+    await until(() => exists(environment(directory).PORTABLE_TEST_MARKER), "The updated App did not start.");
+  });
+
+  it("waits out a program that holds the directory only for a moment", async () => {
+    const directory = await home("held");
+    expect((await invoke(["call"], directory)).code).toBe(7);
+    const scanner = spawn(powershell, ["-NoProfile", "-NonInteractive", "-Command", "'HELD'; Start-Sleep -Seconds 2"], {
+      cwd: appOf(directory), shell: false, windowsHide: true, stdio: ["ignore", "pipe", "ignore"],
+    });
+    children.add(scanner);
+    scanner.once("exit", () => children.delete(scanner));
+    await once(scanner.stdout, "data");
+    const updated = await invoke(["call"], directory, v2.executable);
+    expect(updated.code).toBe(7);
+    expect(JSON.parse(updated.stdout)).toMatchObject({ version: "1.0.1", cwd: root });
+    expect(await siblings(appOf(directory))).toEqual([]);
+  });
+
   it("serializes concurrent first starts and concurrent updates into one complete installation", async () => {
     const directory = await home("concurrent");
     const first = await Promise.all(Array.from({ length: 6 }, () => invoke(["call"], directory)));

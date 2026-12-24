@@ -77,6 +77,18 @@ export function parsePortableAsset(body: unknown): PortableAsset | undefined {
   return undefined;
 }
 
+/** Checks an asset SealSVN recorded on disk as strictly as one from the feed. */
+export function parseRecordedPortable(value: unknown): PortableAsset | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const { version, name, url, size, sha256 } = value as Record<string, unknown>;
+  if (typeof version !== "string" || parseVersion(version)?.join(".") !== version || name !== portableAssetName(version)) return undefined;
+  const base = `https://github.com/${RELEASE_REPOSITORY}/releases/download`;
+  if (url !== `${base}/v${version}/${name}` && url !== `${base}/${version}/${name}`) return undefined;
+  if (typeof size !== "number" || !Number.isSafeInteger(size) || size <= 0) return undefined;
+  if (typeof sha256 !== "string" || !/^[0-9a-f]{64}$/u.test(sha256)) return undefined;
+  return { version, name, url, size, sha256 };
+}
+
 /** Hosts a release download may be served from after GitHub's redirect. */
 export function isReleaseDownloadHost(value: string): boolean {
   try {

@@ -123,8 +123,10 @@ async function launchRuntime(stateDirectory: string): Promise<void> {
   // directory) run this module in SealSVN.exe with ELECTRON_RUN_AS_NODE, so the
   // backend starts from the same program directory without another launcher.
   const env: NodeJS.ProcessEnv = { ...process.env, SVN_TREE_WORKBENCH_STATE_DIR: stateDirectory };
+  // It outlives its caller and opens editors, so it must hold neither the
+  // caller's directory nor the program directory an update replaces.
   const child = spawn(process.execPath, [resolve(runtimeRoot, "server/dist/runtime.mjs")],
-    { cwd: runtimeRoot, env, detached: true, shell: false, windowsHide: true, stdio: "ignore" });
+    { cwd: homedir(), env, detached: true, shell: false, windowsHide: true, stdio: "ignore" });
   child.on("error", () => undefined);
   child.unref();
 }

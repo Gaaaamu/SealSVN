@@ -107,7 +107,7 @@ internal static class PortableUninstaller
             // One rename either detaches the whole tree or changes nothing, so a
             // file still in use never leaves a half-deleted program directory.
             var removing = PortableInstall.SiblingPath(target, "removing");
-            try { Directory.Move(target, removing); }
+            try { PortableInstall.MoveDirectory(target, removing); }
             catch (IOException) { return Finish(3, "running", Running(target), MessageBoxIcon.Warning); }
             catch (UnauthorizedAccessException) { return Finish(3, "running", Running(target), MessageBoxIcon.Warning); }
             // A leftover detached sibling is removed by the next portable start.

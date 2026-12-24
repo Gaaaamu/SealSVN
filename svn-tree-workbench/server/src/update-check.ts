@@ -5,7 +5,10 @@ import os from "node:os";
 import path from "node:path";
 import packageMetadata from "../../package.json" with { type: "json" };
 import { windowsSystemRoot } from "./windows-powershell.js";
-import { isNewerVersion, LATEST_RELEASE_API, parseLatestRelease, parseVersion, RELEASE_PAGE_PREFIX } from "./release-feed.js";
+import {
+  isNewerVersion, LATEST_RELEASE_API, parseLatestRelease, parsePortableAsset, parseRecordedPortable, parseVersion,
+  RELEASE_PAGE_PREFIX, type PortableAsset,
+} from "./release-feed.js";
 
 /** Automatic checks run at most once per day. */
 export const AUTOMATIC_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -29,6 +32,8 @@ interface UpdateState {
   checkedAt?: string | undefined;
   latestVersion?: string | undefined;
   releaseUrl?: string | undefined;
+  /** The installer of `latestVersion`, for a download when the feed does not answer. */
+  portable?: PortableAsset | undefined;
   seenVersion?: string | undefined;
   failed?: boolean | undefined;
 }
@@ -38,6 +43,15 @@ export function defaultUpdateStateFilePath(): string {
   if (stateOverride) return path.join(path.resolve(stateOverride), "update-check.json");
   const localAppData = process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local");
   return path.join(localAppData, "SVN Tree Workbench", "update-check.json");
+}
+
+/** The installer the last successful check found, as GitHub described it then. */
+export async function readRecordedPortable(filePath = defaultUpdateStateFilePath()): Promise<PortableAsset | undefined> {
+  try {
+    return parseRecordedPortable((JSON.parse(await readFile(filePath, "utf8")) as UpdateState | null)?.portable);
+  } catch {
+    return undefined;
+  }
 }
 
 export type ReleaseFetch = (url: string, init: { headers: Record<string, string>; signal: AbortSignal }) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
@@ -86,6 +100,7 @@ export class UpdateChecker {
         checkedAt: typeof state.checkedAt === "string" ? state.checkedAt : undefined,
         latestVersion: parseVersion(state.latestVersion) ? String(state.latestVersion) : undefined,
         releaseUrl: typeof state.releaseUrl === "string" && state.releaseUrl.startsWith(RELEASE_PAGE_PREFIX) ? state.releaseUrl : undefined,
+        portable: parseRecordedPortable(state.portable),
         seenVersion: parseVersion(state.seenVersion) ? String(state.seenVersion) : undefined,
         failed: state.failed === true,
       };
@@ -131,19 +146,22 @@ export class UpdateChecker {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     let release: { version: string; url: string } | undefined;
+    let portable: PortableAsset | undefined;
     try {
       const response = await (this.options.fetch ?? (fetch as unknown as ReleaseFetch))(LATEST_RELEASE_API, {
         headers: { Accept: "application/vnd.github+json", "User-Agent": `SealSVN/${this.currentVersion}` },
         signal: controller.signal,
       });
-      release = response.ok ? parseLatestRelease(await response.json()) : undefined;
+      const body = response.ok ? await response.json() : undefined;
+      release = parseLatestRelease(body);
+      portable = release && parsePortableAsset(body);
     } catch {
       release = undefined;
     } finally {
       clearTimeout(timer);
     }
     const next: UpdateState = release
-      ? { ...state, checkedAt: new Date(this.now()).toISOString(), latestVersion: release.version, releaseUrl: release.url, failed: false }
+      ? { ...state, checkedAt: new Date(this.now()).toISOString(), latestVersion: release.version, releaseUrl: release.url, portable, failed: false }
       : { ...state, checkedAt: new Date(this.now()).toISOString(), failed: true };
     await this.writeState(next).catch(() => undefined);
     return this.present(next);

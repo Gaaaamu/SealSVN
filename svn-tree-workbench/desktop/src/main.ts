@@ -21,6 +21,10 @@ const DESKTOP_CHROME_SYMBOL_COLOR = "#dedede";
 const isSmokeTest = process.argv.includes("--desktop-smoke");
 const isE2eTest = process.argv.includes("--desktop-e2e");
 
+// Programs opened from SealSVN inherit its working directory and may outlive
+// it. Inside the program directory they would block the next update.
+try { process.chdir(app.getPath("home")); } catch { /* keep the current one */ }
+
 let mainWindow: BrowserWindow | undefined;
 let serviceProcess: ChildProcess | undefined;
 let appIsQuitting = false;
@@ -72,7 +76,6 @@ async function startWorkbenchService(): Promise<string> {
         ? [serverEntry, "--standalone", desktopE2eScope, "--parent-stdio"]
         : [serverEntry, "--checkout-base", app.getPath("home"), "--parent-stdio"],
       {
-        cwd: root,
         env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
         shell: false,
         windowsHide: true,

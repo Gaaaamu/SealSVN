@@ -50,8 +50,7 @@ export async function matchesAsset(file: string, asset: Pick<PortableAsset, "siz
   return (await hashFile(file)).digest("hex") === asset.sha256;
 }
 
-/** Finds the installer of the newest release, if it is newer than `currentVersion`. */
-export async function findNewerPortable(fetch: UpdateFetch, currentVersion: string, signal?: AbortSignal): Promise<PortableAsset> {
+async function latestPortable(fetch: UpdateFetch, currentVersion: string, signal?: AbortSignal): Promise<PortableAsset | undefined> {
   const timeout = AbortSignal.timeout(FEED_TIMEOUT_MS);
   let body: unknown;
   try {
@@ -59,6 +58,7 @@ export async function findNewerPortable(fetch: UpdateFetch, currentVersion: stri
       headers: { Accept: "application/vnd.github+json", "User-Agent": `SealSVN/${currentVersion}` },
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
+    if (response.status === 404) return undefined;
     if (!response.ok) throw new UpdateDownloadError("network", `Release feed answered ${response.status}.`);
     body = await response.json();
   } catch (error) {
@@ -66,7 +66,28 @@ export async function findNewerPortable(fetch: UpdateFetch, currentVersion: stri
     if (error instanceof UpdateDownloadError) throw error;
     throw new UpdateDownloadError("network", error instanceof Error ? error.message : String(error));
   }
-  const asset = parsePortableAsset(body);
+  return parsePortableAsset(body);
+}
+
+/**
+ * Finds the installer of the newest release, if it is newer than
+ * `currentVersion`. GitHub limits feed requests per public address, which
+ * people behind one proxy share; when the feed does not answer, the installer
+ * the last update check `recorded` is used instead.
+ */
+export async function findNewerPortable(
+  fetch: UpdateFetch,
+  currentVersion: string,
+  options: { signal?: AbortSignal; recorded?: () => Promise<PortableAsset | undefined> } = {},
+): Promise<PortableAsset> {
+  let asset: PortableAsset | undefined;
+  try {
+    asset = await latestPortable(fetch, currentVersion, options.signal);
+  } catch (error) {
+    if (!(error instanceof UpdateDownloadError) || error.code !== "network") throw error;
+    asset = await options.recorded?.();
+    if (!asset || !isNewerVersion(asset.version, currentVersion)) throw error;
+  }
   if (!asset || !isNewerVersion(asset.version, currentVersion)) {
     throw new UpdateDownloadError("unavailable", "No newer installable release is published.");
   }

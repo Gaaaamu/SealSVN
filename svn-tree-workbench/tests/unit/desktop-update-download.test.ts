@@ -115,6 +115,22 @@ describe("desktop in-app update download", () => {
     expect((await failure(findNewerPortable(offline, "0.8.48"))).code).toBe("network");
   });
 
+  it("uses the installer the last check recorded when the release feed does not answer", async () => {
+    const recorded = async () => asset;
+    const limited = recordingFetch(() => response(403, Buffer.from('{"message":"API rate limit exceeded"}'))).fetch;
+    const offline: UpdateFetch = async () => { throw new Error("offline"); };
+    expect(await findNewerPortable(limited, "0.8.48", { recorded })).toEqual(asset);
+    expect(await findNewerPortable(offline, "0.8.48", { recorded })).toEqual(asset);
+    // Nothing recorded, or nothing newer: still a failed request, not an up-to-date copy.
+    expect((await failure(findNewerPortable(limited, "0.8.48", { recorded: async () => undefined }))).code).toBe("network");
+    expect((await failure(findNewerPortable(limited, "0.9.0", { recorded }))).code).toBe("network");
+    // An answer from the feed always wins over the record.
+    const withdrawn = recordingFetch(() => response(404, Buffer.from("{}"))).fetch;
+    expect((await failure(findNewerPortable(withdrawn, "0.8.48", { recorded }))).code).toBe("unavailable");
+    const cancelled = AbortSignal.abort();
+    expect((await failure(findNewerPortable(offline, "0.8.48", { signal: cancelled, recorded }))).code).toBe("cancelled");
+  });
+
   it("removes downloads the running version already replaced", async () => {
     const root = await directory();
     for (const name of ["SealSVN-0.8.47-portable.exe", "SealSVN-0.8.48-portable.exe.partial", "SealSVN-0.9.0-portable.exe", "notes.txt"]) {

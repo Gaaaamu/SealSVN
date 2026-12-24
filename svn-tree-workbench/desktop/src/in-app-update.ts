@@ -2,7 +2,7 @@ import { app, ipcMain, net, type BrowserWindow, type IpcMainInvokeEvent } from "
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { defaultUpdateStateFilePath } from "../../server/src/update-check.js";
+import { defaultUpdateStateFilePath, readRecordedPortable } from "../../server/src/update-check.js";
 import {
   downloadPortable, findNewerPortable, matchesAsset, removeInstalledDownloads,
   UpdateDownloadError, type DownloadProgress, type FetchResponse, type UpdateFailure,
@@ -71,7 +71,7 @@ export function registerInAppUpdate(currentWindow: () => BrowserWindow | undefin
       currentWindow()?.webContents.send(UPDATE_CHANNELS.progress, progress);
     };
     try {
-      const asset = await findNewerPortable(fetch, app.getVersion(), controller.signal);
+      const asset = await findNewerPortable(fetch, app.getVersion(), { signal: controller.signal, recorded: readRecordedPortable });
       const file = await downloadPortable({ fetch, asset, directory, currentVersion: app.getVersion(), signal: controller.signal, onProgress });
       ready = { asset, file };
       return { ok: true, version: asset.version };
@@ -110,7 +110,8 @@ export function registerInAppUpdate(currentWindow: () => BrowserWindow | undefin
       pendingInstall = undefined;
       if (!file) return;
       const child = spawn(file, [INSTALL_UPDATE_ARGUMENT, String(process.pid)], {
-        detached: true, stdio: "ignore", shell: false, windowsHide: false,
+        // Never the program directory: a working directory cannot be replaced.
+        cwd: directory, detached: true, stdio: "ignore", shell: false, windowsHide: false,
       });
       child.once("error", () => undefined);
       child.unref();

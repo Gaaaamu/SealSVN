@@ -1,8 +1,8 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { AUTOMATIC_CHECK_INTERVAL_MS, UpdateChecker, type ReleaseFetch } from "../../server/src/update-check.js";
+import { AUTOMATIC_CHECK_INTERVAL_MS, readRecordedPortable, UpdateChecker, type ReleaseFetch } from "../../server/src/update-check.js";
 import {
   isNewerVersion, isReleaseDownloadHost, parseLatestRelease, parsePortableAsset, parseVersion,
 } from "../../server/src/release-feed.js";
@@ -84,6 +84,27 @@ describe("update check", () => {
     expect(calls[0]?.headers).not.toHaveProperty("Authorization");
     expect(await checker.markSeen()).toMatchObject({ available: true, unseen: false });
     expect(await checker.status()).toMatchObject({ available: true, unseen: false });
+  });
+
+  it("records the installer it found and keeps it through a failed check", async () => {
+    const filePath = await stateFile();
+    const name = "SealSVN-0.8.46-portable.exe";
+    const url = `https://github.com/Gaaaamu/SealSVN/releases/download/v0.8.46/${name}`;
+    const body = { ...release("v0.8.46"), assets: [{ name, size: 1024, digest: `sha256:${"ab".repeat(32)}`, browser_download_url: url }] };
+    const { fetch } = fakeFetch([body, new Error("rate limited")]);
+    const checker = new UpdateChecker({ currentVersion: "0.8.45", filePath, fetch });
+    const portable = { version: "0.8.46", name, url, size: 1024, sha256: "ab".repeat(32) };
+    expect(await readRecordedPortable(filePath)).toBeUndefined();
+    await checker.check(true);
+    expect(await readRecordedPortable(filePath)).toEqual(portable);
+    expect(await checker.check(true)).toMatchObject({ available: true, failed: true });
+    expect(await readRecordedPortable(filePath)).toEqual(portable);
+    // An edited record is held to the same rules as the feed.
+    const state = JSON.parse(await readFile(filePath, "utf8")) as Record<string, unknown>;
+    for (const change of [{ url: `https://example.test/${name}` }, { sha256: "" }, { size: 0 }, { version: "0.8.47" }, { name: "other.exe" }]) {
+      await writeFile(filePath, JSON.stringify({ ...state, portable: { ...portable, ...change } }));
+      expect(await readRecordedPortable(filePath)).toBeUndefined();
+    }
   });
 
   it("reuses a result from the last day unless the check is manual", async () => {
